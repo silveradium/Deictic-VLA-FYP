@@ -1,6 +1,6 @@
 """LoRA fine-tuning of NaVILA on our pointing episodes plus RxR replay.
 
-Runs NaVILA's own trainer (llava/train/train.py, as llava/train/train_mem.py does) and sets three
+Runs NaVILA's own trainer (llava/train/train.py, as llava/train/train_mem.py does) and sets four
 things from outside, so the NaVILA fork stays unedited:
 
 - Datasets. `deictic` (navila_mix/deictic/train.json, from `make export`) and `rxr_replay` (a subset of
@@ -11,6 +11,7 @@ things from outside, so the NaVILA fork stays unedited:
   There, only the kernel call is swapped for PyTorch's scaled_dot_product_attention with the same
   masking (padding, and NaVILA's packing of several samples into one row): see sdpa_attention.
   The result is the same, so the adapter runs with FlashAttention at inference as usual.
+- 4-bit loading, which the fork's copy of modeling_utils.py breaks: see patch_4bit_loading.
 - train_mem.py's mock patches.
 
 Run under torchrun by training/jobs/aberdeen_lora.sh. Arguments this script doesn't define go to
@@ -87,6 +88,46 @@ def use_sdpa_if_needed(mode: str) -> str:
 
         modeling_llama.LlamaFlashAttention2._flash_attention_forward = sdpa_attention
     return mode
+
+
+def patch_4bit_loading() -> None:
+    """Two fixes for --bits 4, which NaVILA's training path never exercises (it trains in bf16).
+
+    1. llava/train/transformers_replace copies a modeling_utils.py from an older transformers over the
+       installed one. It passes fp16_statistics= to set_module_quantized_tensor_to_device, which 4.37.2
+       renamed to quantized_stats= (a dict). modeling_utils imports the name from
+       transformers.integrations inside the function, so wrapping it there is read at call time.
+    2. train.py sets llm_int8_skip_modules=["mm_projector"], which replaces the default skip list and
+       so quantizes lm_head too. Its weight is then a packed Params4bit of shape (n, 1), and
+       _get_resized_lm_head reads the vocabulary size off that shape: it never matches len(tokenizer),
+       so the no-op resize of llama3's embeddings (the checkpoint already has its [PAD]) builds an
+       nn.Linear of dtype uint8 and torch refuses to make it require gradients. Keeping lm_head in
+       fp16 is what every other 4-bit LoRA setup does; it costs about 1 GB a card."""
+    from transformers import BitsAndBytesConfig, integrations
+
+    if not getattr(BitsAndBytesConfig.__init__, "_keeps_lm_head", False):
+        bnb_init = BitsAndBytesConfig.__init__
+
+        def init_skipping_lm_head(self, *args, **kwargs):
+            skip = kwargs.get("llm_int8_skip_modules")
+            if skip is not None and "lm_head" not in skip:
+                kwargs["llm_int8_skip_modules"] = list(skip) + ["lm_head"]
+            bnb_init(self, *args, **kwargs)
+
+        init_skipping_lm_head._keeps_lm_head = True
+        BitsAndBytesConfig.__init__ = init_skipping_lm_head
+
+    inner = integrations.set_module_quantized_tensor_to_device
+    if getattr(inner, "_takes_fp16_statistics", False):
+        return
+
+    def accepts_both(module, tensor_name, device, value=None, fp16_statistics=None, quantized_stats=None):
+        if quantized_stats is None and fp16_statistics is not None:
+            quantized_stats = {"SCB": fp16_statistics}  # the old name, and only for int8 weights
+        return inner(module, tensor_name, device, value=value, quantized_stats=quantized_stats)
+
+    accepts_both._takes_fp16_statistics = True
+    integrations.set_module_quantized_tensor_to_device = accepts_both
 
 
 # --- data ----------------------------------------------------------------------------------------------
@@ -224,6 +265,7 @@ def main():
         sys.exit(f"--output_dir {out_dir}: the name must contain 'lora' (NaVILA loads adapters only from such paths)")
 
     mode = use_sdpa_if_needed(ours.attention)
+    patch_4bit_loading()
     counts = register(ours.mix.resolve(), out_dir, ours.rxr_records, ours.rxr_seed)
     if int(os.environ.get("RANK", "0")) == 0:
         print(f"[navila_lora] attention {mode}; records {counts}; mixture {navila_arg('--data_mixture')}", flush=True)
