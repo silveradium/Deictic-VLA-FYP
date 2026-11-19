@@ -5,23 +5,29 @@ should start by reading this file). Branch: `data/deictic-finetune`. The questio
 fine-tuning on our real Go2 episodes teach NaVILA to go where a person points, and by how much
 compared with the base model?
 
-## Status (2026-11-03)
+## Status (2026-11-20)
 
 | Step | State | Where |
 |---|---|---|
 | RxR replay set | done (`make rxr-replay`) | workstation |
 | Export of Session 1 to NaVILA format | done (`make export SESSION=S1-R1`), checked by eye | workstation |
 | Data to the laptop | done: `navila_mix.tar` (732 MB) + `SHA256SUMS` on the pendrive | pendrive |
-| Training scripts | written (`make train-setup`, `make train`); data check and attention swap pass on the workstation | repo |
-| Setup on aberdeen | **next** | aberdeen, via the laptop |
-| Smoke run (20 steps) | to do | aberdeen |
-| Full training run | to do | aberdeen |
-| Evaluation script + results | to do (spec below) | aberdeen |
+| Training scripts | written and run | repo |
+| Setup on aberdeen | done (`make train-setup`, 2026-11-03), ~30 GB under `~/deictic/` | aberdeen |
+| Data check | done (`make train CHECK=1`): 666 / 2016 / 29, no missing frames | aberdeen |
+| Smoke run (20 steps) | done after two 4-bit fixes (below) | aberdeen |
+| Full training run | **done** 2026-11-04: 209 steps = 1 epoch, 1 h 29 m, loss 0.151 -> 0.094 | aberdeen |
+| Adapter | `~/deictic/runs/deictic-s1r1-lora/`, copied to `data/runs/deictic-s1r1-lora/` (168 MB) | aberdeen + laptop |
+| Evaluation script | written: `training/eval_navila.py` | repo |
+| Evaluation results | running | aberdeen |
 | Adapter on Roxy | to do (needs LoRA loading in the NaVILA server, and the odometry lag fixed) | workstation |
+
+aberdeen has gone down for days at a time, and the adapter is the only thing the run cannot
+reproduce cheaply: keep the copy under `data/runs/`.
 
 ## Next steps
 
-### 1. Laptop: get the code and the data
+### 1. Laptop: get the code and the data (done)
 
 ```bash
 git pull                                   # branch data/deictic-finetune, after it was pushed
@@ -31,7 +37,7 @@ tar -xf navila_mix.tar -C <repo>/data/     # -> data/navila_mix/{deictic/,rxr/,r
 
 The pendrive's `deictic-finetune.bundle` is an old state of the branch: use GitHub instead.
 
-### 2. aberdeen: setup and check
+### 2. aberdeen: setup and check (done)
 
 Folder layout (`ROOT` = the folder holding the repo clone):
 
@@ -56,23 +62,26 @@ Without `make`: `bash training/envs/aberdeen_setup.sh`, `CHECK=1 bash training/j
 `{'deictic': 666, 'rxr_replay': 2016, 'rxr trajectories': 29}`, `missing frames: 0`, and one sample
 of each dataset with images `(8, 3, 384, 384)`.
 
-### 3. aberdeen: smoke run
+### 3. aberdeen: smoke run (done)
 
 ```bash
 tmux new -s train       # training must survive the ssh session closing
 make train SMOKE=1      # 20 optimizer steps, output in ~/deictic/runs/smoke-<date>-lora/
 ```
 
-In a second window, `watch -n 5 nvidia-smi` for memory (expected roughly 12-16 GB per card). From the
-log, note: seconds per step, the loss over the 20 steps (should go down), and any warning. An epoch is
-about 210 steps (1,332 deictic + 2,016 RxR samples / 16 per step), so the full run takes about
-210 x (seconds per step).
+What it showed, after the two 4-bit fixes below: **25.5 s a step**, 19-21 GB a card (more than the
+12-16 GB guessed here: `lm_head` is no longer quantized), attention `sdpa`, loss falling and no `nan`.
+An epoch is 209 steps (1,332 deictic + 2,016 RxR samples / 16 per step), so a full epoch is ~1 h 29 m.
 
-This is the first time NaVILA's training code runs on Turing cards and in this environment. Likely
-problems and what to try:
+It was the first time NaVILA's training code ran on Turing cards and in this environment. The two
+failures that actually happened are at the top of the table; both are 4-bit bugs in NaVILA's training
+path that upstream never reaches, because upstream trains in bf16. `training/navila_lora.py` patches
+both from outside (`patch_4bit_loading`), so the fork stays unedited.
 
 | Symptom | Try |
 |---|---|
+| `set_module_quantized_tensor_to_device() got an unexpected keyword argument 'fp16_statistics'` | **happened.** The fork's `transformers_replace/modeling_utils.py` is older than the installed transformers 4.37.2, which renamed the argument to `quantized_stats`. Patched |
+| `RuntimeError: Only Tensors of floating point and complex dtype can require gradients` in `_get_resized_lm_head` | **happened.** `train.py` sets `llm_int8_skip_modules=["mm_projector"]`, replacing the default list, so `lm_head` is quantized; its packed `Params4bit` shape is read as the vocabulary size, the no-op embedding resize then builds a uint8 `nn.Linear`. Patched by keeping `lm_head` in fp16 (~1 GB a card) |
 | setup: `conda install ... cuda-toolkit` fails or is very slow | install only `cuda-nvcc cuda-cudart-dev` from the same channel (nvcc for deepspeed's install, libcudart for bitsandbytes) |
 | `bitsandbytes` "CUDA Setup failed" / no 4-bit | `export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH`; or `BNB_CUDA_VERSION=121` |
 | "FlashAttention only supports Ampere GPUs or newer" | something other than the Llama attention calls flash: see the traceback; extend the swap in `training/navila_lora.py` |
@@ -80,7 +89,7 @@ problems and what to try:
 | loss `nan` (fp16 overflow) | `LR=5e-5`; check which module overflows |
 | out of memory | shouldn't happen at 1 sample per GPU; report the numbers |
 
-### 4. aberdeen: full run
+### 4. aberdeen: full run (done)
 
 ```bash
 make train              # -> ~/deictic/runs/deictic-s1r1-lora/ (RUN=, EPOCHS=, LR=, GPUS= to change)
@@ -91,15 +100,47 @@ finished run makes NaVILA skip training: use a new `RUN` name for a new run. The
 (`adapter_model.*`, `adapter_config.json`, `non_lora_trainables.bin`, `config.json`) is small; copy the
 run folder back through the laptop.
 
-### 5. Evaluation script (to write: `training/eval_navila.py`, run on aberdeen)
+**The run of 2026-11-04** (`~/deictic/runs/deictic-s1r1-lora/`, copied to `data/runs/`):
 
-Base model vs fine-tuned adapter, same inputs, greedy decoding.
+| | |
+|---|---|
+| Steps | 209 = 1.00 epoch, 5,332 s (1 h 29 m), 25.5 s a step |
+| Loss | first 20 steps 0.151 -> last 20 steps 0.094 (final `train_loss` 0.114), no `nan` |
+| Memory | 19-21 GB of each 24 GB card, both at 98-99% |
+| Adapter | 448 tensors, 41.9 M parameters fp32 (168 MB); r16 / alpha 32 / dropout 0.05 over 224 modules = 32 layers x {q,k,v,o,gate,up,down}, every one under `llm.`, so the vision tower and projector stayed frozen |
+| Checked | none of the 224 `lora_B` matrices is all-zero (they start at zero, so this is what says gradients reached every module); no `nan`/`inf` in any tensor |
 
-- **Loading.** Base: `quick_infer.load_model(MODEL_DIR, "fp16")` (`NaVILA/scripts/inference/quick_infer.py`;
-  fp16 8B fits a 24 GB card). Adapter: `llava.model.builder.load_pretrained_model(run_dir, name,
-  model_base=MODEL_DIR)` (the path must contain `lora`; NaVILA's LoRA loading is unexercised, so check
-  that the adapter weights really load: compare outputs with and without it). On Turing call
-  `navila_lora.use_sdpa_if_needed("auto")` before loading; the swap also handles generation (tested).
+The loss is over the mixture, which is ~60% RxR the base model already knows, and the starting loss is
+already low because the base model speaks NaVILA's action format: the fall from 0.151 to 0.094 says
+training worked, not that the model learned to follow pointing. Only step 5 answers that.
+
+### 5. Evaluation (`training/eval_navila.py`, run on aberdeen)
+
+Base model vs fine-tuned adapter, same inputs, same prompt, greedy decoding.
+
+```bash
+tmux new -s eval
+make train-eval                        # -> ~/deictic/runs/deictic-s1r1-lora/eval/ (RUN=, GPU=)
+make train-eval ARGS="--limit 2"       # the first two episodes, to see it work
+#   --variants base,adapter,adapter-ablate,base-rxr,adapter-rxr   (the default)
+#   --precision 4bit if fp16 does not fit; --force to answer again instead of reusing the files
+```
+
+Without `make`: `training/jobs/aberdeen_eval.sh`, or `python training/eval_navila.py --adapter <run>`.
+
+One model is in memory at a time (fp16 8B on one 24 GB card, `CUDA_VISIBLE_DEVICES=0`): the base model
+answers its variants, is dropped, then the adapter run is loaded. Each variant's answers are written
+to `eval/predictions_<variant>.json` as they are produced, so re-scoring is free and an interrupted
+run continues where it stopped. Takes about an hour for the 831 answers of the five default variants.
+
+- **Loading.** `llava.model.builder.load_pretrained_model(path, name, model_base=...)` for both: the
+  run folder's name must contain `lora`, or the builder quietly loads it as a whole model. Not
+  `quick_infer.load_model(..., "fp16")`, whose 11 GiB cap is for the workstation's 16 GB card and would
+  force CPU offloading here. `navila_lora.use_sdpa_if_needed("auto")` runs first (Turing).
+- **Is the adapter really there?** NaVILA's LoRA path is unexercised, so the report ends with two
+  checks: the summed norm of three layers' `q_proj` (a merged LoRA delta is small and nearly
+  orthogonal, so one layer alone only moves the fifth decimal), and how many records the two variants
+  answered differently. The second is the one that matters.
 - **Inputs.** Each record of `deictic/eval.json` (77 records, 23 episodes): frames from
   `deictic/frames/`, sampled to 8 with `llava.mm_utils.vlnce_frame_sampling` as in training; prompt =
   `quick_infer.predict`'s (identical to the training prompt in `LazyVLNCEDataset`). Parse with
@@ -109,12 +150,14 @@ Base model vs fine-tuned adapter, same inputs, greedy decoding.
   error for turns, distance error for forward, stop recall (only 3 eval episodes have a stop: report,
   don't over-read). Break down by the episode fields in `deictic/export_report.json` (`per episode`):
   `turn group`, `named`, `verb`.
-- **Gesture ablation.** The same with the pointing frames (the first `pointing frames` of each history)
-  taken out. Open decision: drop them or replace them with copies of the frame at go. The frame at go
-  can still show the arm, so look at a few first.
+- **Gesture ablation** (`adapter-ablate`). The same records with each episode's pointing frames (the
+  first `pointing frames` of its history, 2-4 in the eval episodes) dropped from the front. Dropping
+  rather than replacing them with the frame at go, because that frame can still show the arm; a
+  history shorter than 8 frames is padded at the front by `vlnce_frame_sampling`, as in training.
 - **Forgetting.** A few hundred records of `rxr_eval.json` (whole trajectories, frames in `rxr/`; the
   base model trained on these): action type accuracy and exact answer, base vs fine-tuned.
-- **Output.** JSON with every prediction + a markdown table, in `runs/<RUN>-lora/eval/`.
+- **Output.** `runs/<RUN>-lora/eval/`: `predictions_<variant>.json` (every answer), `report.json`
+  (every metric and per-record row) and `report.md` (the tables), also printed at the end.
 
 ### 6. The adapter on Roxy
 
@@ -228,22 +271,31 @@ Checked: no overlap, no missing frames, records identical to the source, stop sh
 - `training/jobs/aberdeen_lora.sh` (`make train`): the torchrun command and all settings, overridable
   from the environment; `CHECK=1` and `SMOKE=1` modes.
 - `training/navila_lora.py`: runs NaVILA's own trainer (`llava/train/train.py`, as `train_mem.py` does)
-  and adds three things without editing the fork:
+  and adds four things without editing the fork:
   - It registers the `deictic` and `rxr_replay` datasets for `--data_mixture`, and writes the RxR subset
     to the run folder.
   - It swaps the attention kernel on GPUs older than Ampere. NaVILA's patched Llama always calls
     FlashAttention 2, so only that call is replaced by PyTorch's `scaled_dot_product_attention`, with the
     same masking. It was checked against NaVILA's real flash path on the workstation: same output to
     fp16 precision, with padding, packed sequences and generation. The adapter is the same either way.
+  - `patch_4bit_loading` fixes the two 4-bit bugs of step 3: the renamed `fp16_statistics` argument,
+    and `lm_head` being quantized along with the rest.
   - It applies `train_mem.py`'s patches.
 
   Checked on the workstation: data check passes, all job arguments parse with NaVILA's parser. The
   workstation's `navila` conda env is incomplete (no PIL, pandas, sympy), so local tests there need
   those packages from a separate `--target` folder.
+- `training/eval_navila.py`: step 5. Imports `use_sdpa_if_needed` and `patch_4bit_loading` from
+  `navila_lora`, and the prompt (`quick_infer.predict`, `normalize_instruction`), frame sampling and
+  answer parser from the fork, so a record is built at evaluation exactly as `LazyVLNCEDataset` built
+  it during training.
 
 ## Open questions
 
-- Speed and memory on the RTX 6000s (smoke run); then the full run's length (epochs).
-- Gesture ablation: drop the pointing frames or replace them (step 5).
+- Whether one epoch is the right length: with the evaluation in place, a second run (`EPOCHS=2`, a new
+  `RUN`) is now a cheap comparison at 1 h 29 m an epoch. Nothing held out during training says so.
 - Serving the adapter: `model_base` in the NaVILA server or a merged model (step 6).
 - Where the per-episode collection log is (episode ID, target spot, instructor position, result).
+
+Answered: speed and memory on the RTX 6000s (25.5 s a step, 19-21 GB a card, step 3); the gesture
+ablation drops the pointing frames rather than replacing them (step 5).

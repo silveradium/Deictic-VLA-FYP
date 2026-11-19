@@ -21,7 +21,7 @@ DATA_DIR := $(or $(shell grep -oP '^DATA_DIR=\K\S+' .env 2>/dev/null),./data)
         instruct navila-stop robot-stop calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-up pi-down pi-logs pi-shell \
         logs preview orbbec-view rxr-replay \
-        demo-site demo-gpu bag2ep export train-setup train
+        demo-site demo-gpu bag2ep export train-setup train train-eval
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -129,6 +129,9 @@ train-setup: ## On aberdeen: one-time setup next to the repo (Miniforge env, NaV
 
 train: ## On aberdeen: LoRA fine-tuning on DATA_DIR/navila_mix (CHECK=1 data check, SMOKE=1 20 steps; RUN=, EPOCHS=, GPUS=)
 	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/aberdeen_lora.sh
+
+train-eval: ## On aberdeen: base model vs the adapter -> the run folder's eval/ (RUN=, GPU=, ARGS="--limit 2")
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/aberdeen_eval.sh
 
 # --- live demo: venue laptop + remote GPU (docs/runbooks/live-demo.md) -------
 demo-gpu: ## Live demo, workstation: NaVILA server for the venue laptop, over Tailscale
