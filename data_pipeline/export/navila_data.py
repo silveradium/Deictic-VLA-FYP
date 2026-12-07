@@ -84,6 +84,22 @@ def parse_answer(answer: str) -> Action | None:
     return Action(kind, value, 0.0)
 
 
+_SCRIPTS = {"hi": (0x0900, 0x097F), "te": (0x0C00, 0x0C7F)}  # Devanagari, Telugu: RxR's other languages
+
+
+def script_language(text: str) -> str:
+    """RxR's language from the instruction's script: "hi", "te", "en" (Latin letters only) or "other".
+
+    RxR has en-US, en-IN, hi-IN and te-IN instructions, and NaVILA's records keep only the text, so the
+    script is what is left to tell them apart. One Devanagari or Telugu letter is enough: English
+    instructions never contain them."""
+    for lang, (lo, hi) in _SCRIPTS.items():
+        if any(lo <= ord(c) <= hi for c in text):
+            return lang
+    letters = [c for c in text if c.isalpha()]
+    return "en" if letters and all(c.isascii() for c in letters) else "other"
+
+
 def units(action: Action) -> int:
     """25 cm / 15 degree units in an action: one simulator step each."""
     if action.kind == FORWARD:
@@ -104,12 +120,17 @@ class Scan:
     # trajectory -> {step: (frames, Action, copies)}; copies counts the repeated records
     trajectories: dict = field(default_factory=lambda: defaultdict(dict))
     mismatched_copies: int = 0                               # repeated step ids that differ
+    languages: dict = field(default_factory=dict)            # trajectory -> script_language, "mixed" if steps differ
 
 
 def scan(name: str, path: Path, progress_every: int = 0) -> Scan:
     s = Scan(name)
     for rec in iter_steps(path):
         s.records += 1
+        lang = script_language(rec.get("q", ""))
+        traj_id = split_video_id(rec["video_id"])[0]
+        if s.languages.setdefault(traj_id, lang) != lang:
+            s.languages[traj_id] = "mixed"
         a = rec["a"]
         s.answers[a] += 1
         action = parse_answer(a)
@@ -189,11 +210,14 @@ def stop_share(s: Scan) -> float:
 
 
 # ---------------- replay subsets ----------------
-def pick_trajectories(s: Scan, n_replay: int, n_eval: int, seed: int) -> tuple[list[str], list[str]]:
+def pick_trajectories(s: Scan, n_replay: int, n_eval: int, seed: int,
+                      languages=None) -> tuple[list[str], list[str]]:
     """Random whole trajectories (all their steps and repeats, so NaVILA's label balance comes along):
     n_replay to mix into training, n_eval others to measure forgetting. The base model was trained on
-    all of them, so eval measures what fine-tuning loses, not generalisation."""
-    ids = sorted(s.trajectories)
+    all of them, so eval measures what fine-tuning loses, not generalisation.
+
+    languages: keep only trajectories whose script_language is in it (None: all)."""
+    ids = sorted(t for t in s.trajectories if languages is None or s.languages.get(t) in languages)
     picked = random.Random(seed).sample(ids, min(n_replay + n_eval, len(ids)))
     return sorted(picked[:n_replay]), sorted(picked[n_replay:])
 

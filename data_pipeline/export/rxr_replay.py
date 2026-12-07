@@ -1,7 +1,12 @@
 """Replay folder from a local copy of NaVILA's RxR: the picked trajectories' records and only their frames.
 
   make rxr-replay                                      # defaults below
-  python -s -m data_pipeline.export.rxr_replay --replay 100 --eval 50 --seed 0
+  python -s -m data_pipeline.export.rxr_replay --replay 100 --eval 50 --seed 0 --languages en
+  python -s -m data_pipeline.export.rxr_replay --languages-of data/navila_mix/rxr_replay.json
+
+English only by default (--languages en): RxR also has Hindi and Telugu instructions, and the deictic
+set is English. The language is read from the instruction's script (navila_data.script_language).
+--languages-of only counts the languages of an existing replay or eval file and exits.
 
 Same selection as mix_navila.ipynb steps 2-3 (pick_trajectories, write_subsets: whole trajectories,
 records verbatim, so NaVILA's stop repeats come along), but the frames are copied from the RxR already
@@ -32,8 +37,10 @@ from pathlib import Path, PurePosixPath
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
-from data_pipeline.export.navila_data import (pick_trajectories, scan, stop_share, summary,  # noqa: E402
-                                              write_subsets)
+from collections import Counter  # noqa: E402
+
+from data_pipeline.export.navila_data import (pick_trajectories, scan, script_language,  # noqa: E402
+                                              split_video_id, stop_share, summary, write_subsets)
 
 
 def env_path(name: str, default: str) -> Path:
@@ -91,7 +98,16 @@ def main():
     ap.add_argument("--replay", type=int, default=100, help="trajectories mixed into training")
     ap.add_argument("--eval", type=int, default=50, help="other trajectories, to measure forgetting")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--languages", default="en",
+                    help="comma-separated script languages to keep: en, hi, te, other, mixed; 'all' keeps every one")
+    ap.add_argument("--languages-of", type=Path, metavar="JSON",
+                    help="count the languages of an existing records file (e.g. rxr_replay.json) and exit")
     args = ap.parse_args()
+
+    if args.languages_of:
+        print(json.dumps(languages_of(args.languages_of), indent=1))
+        return
+    keep = None if args.languages == "all" else {x.strip() for x in args.languages.split(",") if x.strip()}
 
     annotations, frames_src = args.src / "annotations.json", args.src / "train"
     for p in (annotations, frames_src):
@@ -109,7 +125,12 @@ def main():
     print(f"  {stats['records']:,} records, {stats['trajectories']:,} trajectories, "
           f"stop share {stop_share(s):.3f} ({time.time() - t0:.0f} s)", flush=True)
 
-    replay, held_out = pick_trajectories(s, args.replay, args.eval, args.seed)
+    lang_all = Counter(s.languages.values())
+    replay, held_out = pick_trajectories(s, args.replay, args.eval, args.seed, keep)
+    print(f"  trajectories by language {dict(lang_all.most_common())}; keeping {sorted(keep) if keep else 'all'}",
+          flush=True)
+    if len(replay) < args.replay or len(held_out) < args.eval:
+        sys.exit(f"only {len(replay)} + {len(held_out)} trajectories in {sorted(keep or [])}")
     del s
     paths = {"replay": out / "rxr_replay.json", "eval": out / "rxr_eval.json"}
     print(f"writing {len(replay)} replay + {len(held_out)} eval trajectories", flush=True)
@@ -128,6 +149,9 @@ def main():
     ready = all(c["missing frames"] == 0 and c["records"] for c in checks.values())
     report = {
         "source": str(args.src), "seed": args.seed,
+        "languages kept": sorted(keep) if keep else "all",
+        "trajectories by language (whole RxR)": dict(lang_all.most_common()),
+        "languages": {g: languages_of(p) for g, p in paths.items()},
         "replay trajectories": replay, "eval trajectories": held_out,
         "rxr stop share": round(stop_share_of(paths["replay"]), 4),
         "copy": {k: (len(v) if isinstance(v, list) else v) for k, v in copied.items()},
@@ -140,6 +164,16 @@ def main():
     print(f"  frames on disk: {size_mb:,.0f} MB in {images}")
     print(f"{'READY' if ready else 'NOT READY'} ({time.time() - t0:.0f} s): {out}")
     sys.exit(0 if ready else 1)
+
+
+def languages_of(records_path: Path) -> dict:
+    """Trajectories and records of a records file, by script_language."""
+    trajs, recs = {}, Counter()
+    for r in json.loads(Path(records_path).read_text()):
+        lang = script_language(r.get("q", ""))
+        recs[lang] += 1
+        trajs.setdefault(split_video_id(r["video_id"])[0], lang)
+    return {"records": dict(recs.most_common()), "trajectories": dict(Counter(trajs.values()).most_common())}
 
 
 def stop_share_of(records_path: Path) -> float:

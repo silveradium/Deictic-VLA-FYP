@@ -112,7 +112,7 @@ preview: ## Look inside a session's episode bags: video, odom path, driving summ
 # ROS's PYTHONPATH and ~/.local are kept out so they can't shadow the env's packages.
 EXPORT_PY ?= $(firstword $(wildcard $(HOME)/miniconda3/envs/deictic_export/bin/python) python3)
 
-rxr-replay: ## RxR replay data for fine-tuning from the local RxR copy -> DATA_DIR/navila_mix (ARGS="--replay 100 --eval 50")
+rxr-replay: ## English-only RxR replay data from the local RxR copy -> DATA_DIR/navila_mix (ARGS="--replay 100 --eval 50 --languages en")
 	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.rxr_replay $(ARGS)
 
 export: ## Episodes -> NaVILA training format in DATA_DIR/navila_mix/deictic (SESSION=S1-R1, ARGS="--eval-fraction 0.2")
