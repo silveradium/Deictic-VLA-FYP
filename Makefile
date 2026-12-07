@@ -21,7 +21,8 @@ DATA_DIR := $(or $(shell grep -oP '^DATA_DIR=\K\S+' .env 2>/dev/null),./data)
         instruct navila-stop robot-stop calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-up pi-down pi-logs pi-shell \
         logs preview orbbec-view rxr-replay \
-        demo-site demo-gpu bag2ep export train-setup train train-eval
+        demo-site demo-gpu bag2ep export train-setup train train-eval \
+        injection-models injection-augment injection-test
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -120,6 +121,21 @@ export: ## Episodes -> NaVILA training format in DATA_DIR/navila_mix/deictic (SE
 	@d=$$(ls -d $(DATA_DIR)/sessions/$(SESSION) $(DATA_DIR)/$(SESSION) 2>/dev/null | head -1); \
 	test -n "$$d" || { echo "no session $(SESSION) in $(DATA_DIR)/sessions or $(DATA_DIR)"; exit 1; }; \
 	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$d $(ARGS)
+
+# --- gesture injection study (docs/injection_study.md) ----------------------------
+MP_MODELS := https://storage.googleapis.com/mediapipe-models
+injection-models: ## MediaPipe heavy pose + hand models -> models/mediapipe/ (once)
+	mkdir -p models/mediapipe
+	curl -fL -o models/mediapipe/pose_landmarker_heavy.task \
+		$(MP_MODELS)/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task
+	curl -fL -o models/mediapipe/hand_landmarker.task \
+		$(MP_MODELS)/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+
+injection-augment: ## navila_mix/deictic -> deictic_<method>/ for every method, + injection_sheet.jpg (ARGS="--methods give_ray")
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.augment --sheet 10 $(ARGS)
+
+injection-test: ## Unit tests of the injection geometry and text (no MediaPipe, no data)
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m pytest tests/test_injection.py -q
 
 # --- training on aberdeen, the ENTC server (docs/finetune_plan.md) ---------------
 # No Docker or root there: everything goes next to this repo (miniforge3/, NaVILA/, models/, runs/).

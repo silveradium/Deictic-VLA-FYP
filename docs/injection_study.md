@@ -5,7 +5,23 @@ the same data, the same LoRA settings and the same number of steps. Only the way
 the model changes. Branch `exp/injection-study`, built on `data/deictic-finetune`
 (read `docs/finetune_plan.md` first: export, training and evaluation are reused from there).
 
-Status (2026-12-06): spec only. Nothing below is implemented yet.
+Status (2026-12-07): data side done (`data_pipeline/injection/`, `make injection-augment`), checked on
+an 8-episode sample of S1-R1. Training and evaluation over the methods: not yet.
+
+What the sample showed (MediaPipe "full" models; the workstation runs "heavy"):
+
+- Estimated bearing vs oracle: median error 4 degrees, 7 of 8 within 30. The miss is ep_047 (target
+  behind Roxy, arm raised towards the camera): the ray never comes down to the floor and MediaPipe
+  underestimates how far back it points (-109 vs -165).
+- The camera is ~0.7 m above the floor (0.65-0.79 from the feet, whatever the focal length), so that
+  is the fallback height. The focal length is still assumed (55 degree VFOV): +-80 px moves bearings
+  by 5-9 degrees. Replace it from `/orbbec/color/camera_info` before the real run.
+- Hand Landmarker is unreliable at 2-3 m: the index finger is 3-20 px, half the raw detections are
+  false hands away from the wrist. The GIVE-style ray uses the hand only when it agrees with the
+  pose (wrist close, finger at least 6 px, within 45 degrees of the forearm), else the forearm ray:
+  11 of 26 frames used the hand. Report this rate with the result.
+- For targets behind Roxy the 2D overlays carry little: the hand is at the top edge of the crop and
+  the ray leaves the frame at once. Expect the text and RGB-D arms to beat them there.
 
 ## Methods
 

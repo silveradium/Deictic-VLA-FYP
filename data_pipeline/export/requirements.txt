@@ -5,3 +5,5 @@ numpy
 opencv-python-headless
 pyyaml
 rosbags>=0.10
+# gesture injection study (data_pipeline/injection): Pose/Hand Landmarker Tasks API
+mediapipe>=0.10.14
