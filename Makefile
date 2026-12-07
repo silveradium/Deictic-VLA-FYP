@@ -22,7 +22,8 @@ DATA_DIR := $(or $(shell grep -oP '^DATA_DIR=\K\S+' .env 2>/dev/null),./data)
         demo-gpu demo-site navila-health build-pi pi-up pi-down pi-logs pi-shell \
         logs preview orbbec-view rxr-replay \
         demo-site demo-gpu bag2ep export train-setup train train-eval \
-        injection-models injection-augment injection-test
+        injection-models injection-augment injection-test \
+        injection-annotate injection-data injection-check injection-train injection-eval injection-report
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -136,6 +137,43 @@ injection-augment: ## navila_mix/deictic -> deictic_<method>/ for every method, 
 
 injection-test: ## Unit tests of the injection geometry and text (no MediaPipe, no data)
 	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m pytest tests/test_injection.py -q
+
+injection-annotate: ## Annotation sheets data/annotations/<session>.csv + navila_mix/annotate_<session>.html
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.annotate \
+		--shot-list docs/deictic_collection_plan.xlsx $(ARGS)
+
+# Workstation, everything the study trains on, from a list of sessions. Add sessions and run it again.
+#   make injection-data SESSIONS="S1-R1 S2-R1 S3-R1" DEPTH_SESSIONS="S2-R1 S3-R1"
+MIX_DIR = $(DATA_DIR)/navila_mix
+injection-data: ## Export SESSIONS, English RxR, every method (+ RGB-D sets from DEPTH_SESSIONS), sheets, tar
+	@test -n "$(SESSIONS)" || { echo 'usage: make injection-data SESSIONS="S1-R1 S2-R1" [DEPTH_SESSIONS="S2-R1"]'; exit 1; }
+	@dirs=""; for s in $(SESSIONS); do d=$$(ls -d $(DATA_DIR)/sessions/$$s $(DATA_DIR)/$$s 2>/dev/null | head -1); \
+		test -n "$$d" || { echo "no session $$s"; exit 1; }; dirs="$$dirs $$d"; done; \
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$dirs
+	@PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -c "import json,sys; r=json.load(open('$(MIX_DIR)/rxr_report.json')); \
+		sys.exit(r.get('languages kept') != ['en'])" 2>/dev/null || $(MAKE) rxr-replay
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.augment --sheet 10
+ifneq ($(strip $(DEPTH_SESSIONS)),)
+	@dirs=""; for s in $(DEPTH_SESSIONS); do d=$$(ls -d $(DATA_DIR)/sessions/$$s $(DATA_DIR)/$$s 2>/dev/null | head -1); \
+		dirs="$$dirs $$d"; done; \
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$dirs --out $(MIX_DIR)/deictic_depth
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.augment --src deictic_depth \
+		--methods eye_tip_2d,eye_tip_rgbd
+endif
+	$(MAKE) injection-annotate
+	cd $(MIX_DIR) && tar -cf ../injection_mix.tar deictic deictic_* rxr rxr_replay.json rxr_eval.json \
+		rxr_report.json injection_summary.json injection_analysis.json
+	@echo "-> $(DATA_DIR)/injection_mix.tar: copy to aberdeen, untar into data/navila_mix, then make injection-train"
+
+# Aberdeen: the study's training and evaluation (training/jobs/injection.sh; METHODS=, SEEDS=, SRC=, PREFIX=)
+injection-check: ## On aberdeen: the method sets are comparable and RxR is English-only
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh check
+injection-train: ## On aberdeen: every method x SEEDS (default 0), skipping finished runs
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh train
+injection-eval: ## On aberdeen: base zero-shot per method + every adapter on its own input + RxR
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh eval
+injection-report: ## On aberdeen: the comparison -> ../runs/$(or $(PREFIX),inj)-report/report.md, top2.txt
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh report
 
 # --- training on aberdeen, the ENTC server (docs/finetune_plan.md) ---------------
 # No Docker or root there: everything goes next to this repo (miniforge3/, NaVILA/, models/, runs/).

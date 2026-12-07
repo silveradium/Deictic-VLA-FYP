@@ -5,17 +5,20 @@ the same data, the same LoRA settings and the same number of steps. Only the way
 the model changes. Branch `exp/injection-study`, built on `data/deictic-finetune`
 (read `docs/finetune_plan.md` first: export, training and evaluation are reused from there).
 
-Status (2026-12-07): data side done (`data_pipeline/injection/`, `make injection-augment`), checked on
-an 8-episode sample of S1-R1. Training and evaluation over the methods: not yet.
+Status (2026-12-07): data side (`data_pipeline/injection/`), training and evaluation over the methods
+(`training/jobs/injection.sh`, `training/injection_report.py`) and the annotation sheets are written.
+Checked on an 8-episode sample of S1-R1 and in a dry run with the GPU jobs stubbed; not yet run on
+aberdeen. RGB-D waits for depth: the recorder and the export do not write it yet (see RGB-D).
 
 What the sample showed (MediaPipe "full" models; the workstation runs "heavy"):
 
-- Estimated bearing vs oracle: median error 4 degrees, 7 of 8 within 30. The miss is ep_047 (target
-  behind Roxy, arm raised towards the camera): the ray never comes down to the floor and MediaPipe
+- Estimated bearing vs oracle: median error 1.5 degrees with the real intrinsics, 8 of 9 within 30.
+  The miss is ep_047 (target behind Roxy, arm raised towards the camera): the ray never comes down to the floor and MediaPipe
   underestimates how far back it points (-109 vs -165).
 - The camera is ~0.7 m above the floor (0.65-0.79 from the feet, whatever the focal length), so that
-  is the fallback height. The focal length is still assumed (55 degree VFOV): +-80 px moves bearings
-  by 5-9 degrees. Replace it from `/orbbec/color/camera_info` before the real run.
+  is the fallback height. The focal length matters more: +-80 px moves bearings
+  by 5-9 degrees. Now read from `/orbbec/color/camera_info` (fx 461.35, cx 323.9): the assumption was
+  within 0.1%.
 - Hand Landmarker is unreliable at 2-3 m: the index finger is 3-20 px, half the raw detections are
   false hands away from the wrist. The GIVE-style ray uses the hand only when it agrees with the
   pose (wrist close, finger at least 6 px, within 45 degrees of the forearm), else the forearm ray:
@@ -148,24 +151,43 @@ session folder + episode number.
 
 ## Running it
 
-Everything runs from a list of sessions, so adding sessions means re-running the same commands.
+Everything starts from a list of sessions, so adding sessions means running the same commands again.
 
 ```
-workstation:  make injection-data SESSIONS="S1-R1 S2-R1 S3-R1"
-                -> export (raw) -> rxr-replay (English) -> augment every method
-                -> data/navila_mix/{deictic_<method>/, rxr_replay.json, rxr/} -> injection_mix.tar
-laptop:       tar -> rsync to aberdeen
-aberdeen:     make injection-train      every method, seed 0, same job settings; skips finished runs
-              make injection-eval       base zero-shot + every adapter; reuses saved answers
-              make injection-train SEEDS=1 METHODS="<top two>"   then injection-eval again
-              make injection-report     one table across methods + breakdowns -> runs/injection/report.md
+workstation   make injection-models                    once: MediaPipe heavy pose + hand models
+              make injection-data SESSIONS="S1-R1 S2-R1 S3-R1" DEPTH_SESSIONS="S2-R1 S3-R1"
+                 export -> English RxR replay (rebuilt only if needed) -> every method -> injection_sheet.jpg
+                 -> deictic_depth + its eye_tip_2d / eye_tip_rgbd sets -> annotation sheets
+                 -> $DATA_DIR/injection_mix.tar
+              look at navila_mix/injection_sheet.jpg; fill data/annotations/<session>.csv from
+              navila_mix/annotate_<session>.html and commit it
+laptop        injection_mix.tar -> aberdeen, untar into data/navila_mix; git pull there
+aberdeen      make injection-check                     sets comparable, RxR English (no GPU)
+              make injection-train                     7 methods, seed 0
+              make injection-eval                      base zero-shot per method, each adapter on its own input
+              make injection-report                    ../runs/inj-report/report.md + top2.txt
+              SEEDS=1 METHODS="$(cat ../runs/inj-report/top2.txt)" make injection-train
+              SEEDS="0 1" make injection-eval && make injection-report
+              SRC=deictic_depth METHODS="eye_tip_2d eye_tip_rgbd" make injection-train injection-eval
+              make injection-report                    RGB-D table appears
 ```
+
+New sessions: a fresh export changes the records, so start a new set of runs with `PREFIX=inj2` (all
+the commands above take it) rather than mixing runs trained on different data. Finished runs and
+saved answers are skipped, so an interrupted step is simply started again.
+
+Top two for the second seed: best adapter first-decision direction (then angle error), oracles left
+out, since the seeds are there to separate the methods that compete with each other.
 
 Rough cost on aberdeen with S1-R1: 7 trainings x 1.5 h + 2 seed-1 trainings, about 14 h; evaluation
-about 5-6 h.
+(7 base runs of 92 records, 9 adapters x 92 x 2 + 300 RxR) about 5-6 h.
 
 ## Open
 
-- Thresholds for "is pointing" and the Hand Landmarker crop size: tuned on the uploaded sample.
-- Camera mount height and camera -> robot offset for the config (only used when feet are out of view).
-- Depth topic names once the recorder records depth.
+- Thresholds for "is pointing" were tuned on 9 episodes; check injection_sheet.jpg on the full set.
+- Camera -> robot centre offset (config `robot_centre_behind_m`, 0 now): measure on Roxy.
+- Depth: the recorder's topic list, then the export writing `deictic_depth/depth/<uid>/NNNN.png`
+  (uint16 mm, aligned to colour, cropped and resized like the frames, mirrored for _flip). The
+  augmentation already reads that layout.
+- The eval split is random episodes of the same rooms. A held-out location (the plan's test room)
+  needs the export to split by session; not done.

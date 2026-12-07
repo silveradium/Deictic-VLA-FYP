@@ -412,7 +412,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mix", type=Path, default=env_path("DATA_DIR", "data") / "navila_mix")
     ap.add_argument("--src", default="deictic", help="the exported set inside --mix")
-    ap.add_argument("--methods", default=None, help=f"comma-separated, of {', '.join(ALL)} (default: config's)")
+    ap.add_argument("--methods", default=None,
+                    help=f"comma-separated, of {', '.join(ALL)} (default: the config's methods, no depth ones)")
     ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--annotations", type=Path, default=REPO / "data" / "annotations")
     ap.add_argument("--backend", choices=("tasks", "solutions"), help="override mediapipe.backend")
@@ -423,8 +424,8 @@ def main():
     cfg = load_config(args.config)
     if args.backend:
         cfg["mediapipe"]["backend"] = args.backend
-    methods = [m.strip() for m in args.methods.split(",")] if args.methods else \
-        list(cfg["methods"]) + list(cfg.get("depth_methods", []))
+    # depth methods only when named: they belong to the depth sessions' own set (--src deictic_depth)
+    methods = [m.strip() for m in args.methods.split(",")] if args.methods else list(cfg["methods"])
     unknown = [m for m in methods if m not in ALL]
     if unknown:
         sys.exit(f"unknown method(s) {unknown}; pick from {ALL}")

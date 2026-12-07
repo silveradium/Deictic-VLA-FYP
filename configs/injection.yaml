@@ -2,7 +2,7 @@
 # Changing anything here changes the training data: re-run `make injection-data` and retrain.
 
 methods: [raw, give_ray, eye_tip_2d, highlight, text_est, text_oracle, text_oracle_odom]
-depth_methods: [eye_tip_rgbd]   # only for sessions recorded with depth
+depth_methods: [eye_tip_rgbd]   # depth sessions only: augment --src deictic_depth --methods eye_tip_2d,eye_tip_rgbd
 
 mediapipe:
   backend: tasks                # tasks (Pose/Hand Landmarker .task files) | solutions (mediapipe <= 0.10.18)
