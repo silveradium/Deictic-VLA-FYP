@@ -5,7 +5,8 @@ things from outside, so the NaVILA fork stays unedited:
 
 - Datasets. `deictic` (navila_mix/deictic/train.json, from `make export`) and `rxr_replay` (a subset of
   navila_mix/rxr_replay.json, whole trajectories, written to the output dir) are registered by name
-  for --data_mixture, e.g. `deictic*2+rxr_replay`.
+  for --data_mixture, e.g. `deictic*2+rxr_replay`. --deictic-set takes another set of the same layout
+  (the injection study's deictic_<method>/) under the same name, so the mixture stays the same.
 - Attention on GPUs older than Ampere (aberdeen's Quadro RTX 6000s are Turing). NaVILA's patched Llama
   (llava/train/transformers_replace) always calls FlashAttention 2, which needs compute capability 8.0.
   There, only the kernel call is swapped for PyTorch's scaled_dot_product_attention with the same
@@ -151,11 +152,11 @@ def rxr_subset(src: Path, n_records: int, seed: int) -> list[dict]:
     return out
 
 
-def register(mix: Path, out_dir: Path, rxr_records: int, seed: int) -> dict:
+def register(mix: Path, out_dir: Path, rxr_records: int, seed: int, deictic_set: str = "deictic") -> dict:
     """Write the RxR subset next to the run and register both datasets with NaVILA."""
     from llava.data.datasets_mixture import Dataset, add_dataset
 
-    deictic_json = mix / "deictic" / "train.json"
+    deictic_json = mix / deictic_set / "train.json"
     rxr_json = out_dir / "rxr_replay_subset.json"
     out_dir.mkdir(parents=True, exist_ok=True)
     recs = rxr_subset(mix / "rxr_replay.json", rxr_records, seed)
@@ -163,16 +164,17 @@ def register(mix: Path, out_dir: Path, rxr_records: int, seed: int) -> dict:
     tmp.write_text(json.dumps(recs))
     os.replace(tmp, rxr_json)
     add_dataset(Dataset(dataset_name=DEICTIC, dataset_type="vlnce", data_path=str(deictic_json),
-                        image_path=str(mix / "deictic" / "frames"), description="Our Go2 pointing episodes"))
+                        image_path=str(mix / deictic_set / "frames"), description=f"Our Go2 pointing episodes ({deictic_set})"))
     add_dataset(Dataset(dataset_name=RXR, dataset_type="vlnce", data_path=str(rxr_json),
                         image_path=str(mix / "rxr"), description="RxR replay against forgetting"))
     n_deictic = len(json.loads(deictic_json.read_text()))
-    return {DEICTIC: n_deictic, RXR: len(recs), "rxr trajectories": len({trajectory(r["video_id"]) for r in recs})}
+    return {DEICTIC: n_deictic, RXR: len(recs), "rxr trajectories": len({trajectory(r["video_id"]) for r in recs}),
+            "deictic set": deictic_set}
 
 
-def missing_frames(mix: Path) -> list[str]:
+def missing_frames(mix: Path, deictic_set: str = "deictic") -> list[str]:
     missing = []
-    for path, folder in ((mix / "deictic" / "train.json", mix / "deictic" / "frames"),
+    for path, folder in ((mix / deictic_set / "train.json", mix / deictic_set / "frames"),
                          (mix / "rxr_replay.json", mix / "rxr")):
         for r in json.loads(path.read_text()):
             missing += [f for f in r["frames"] if not (folder / f).exists()]
@@ -206,13 +208,13 @@ def check_attention() -> str:
     return f"ok (max error {worst:.1e})"
 
 
-def check(mix: Path, model: str, out_dir: Path, rxr_records: int, seed: int):
+def check(mix: Path, model: str, out_dir: Path, rxr_records: int, seed: int, deictic_set: str = "deictic"):
     print("GPUs:", [f"{i}: {torch.cuda.get_device_name(i)} cc{torch.cuda.get_device_capability(i)}"
                     for i in range(torch.cuda.device_count())] or "none")
     print("attention:", use_sdpa_if_needed("auto"), "| swap check:", check_attention())
-    counts = register(mix, out_dir, rxr_records, seed)
+    counts = register(mix, out_dir, rxr_records, seed, deictic_set)
     print("records:", counts)
-    missing = missing_frames(mix)
+    missing = missing_frames(mix, deictic_set)
     print(f"missing frames: {len(missing)}", missing[:5])
 
     import transformers
@@ -250,6 +252,8 @@ def main():
     ap.add_argument("--mix", type=Path, required=True, help="navila_mix folder (deictic/, rxr_replay.json, rxr/)")
     ap.add_argument("--rxr-records", type=int, default=2000, help="RxR replay records (whole trajectories)")
     ap.add_argument("--rxr-seed", type=int, default=0)
+    ap.add_argument("--deictic-set", default="deictic",
+                    help="folder in --mix to train on as `deictic` (e.g. deictic_give_ray, docs/injection_study.md)")
     ap.add_argument("--attention", choices=("auto", "flash", "sdpa"), default="auto")
     ap.add_argument("--check", action="store_true", help="check data and attention swap, then exit")
     ours, navila_args = ap.parse_known_args()
@@ -259,14 +263,15 @@ def main():
 
     out_dir = Path(navila_arg("--output_dir", "runs/check-lora"))
     if ours.check:
-        check(ours.mix.resolve(), navila_arg("--model_name_or_path"), out_dir, ours.rxr_records, ours.rxr_seed)
+        check(ours.mix.resolve(), navila_arg("--model_name_or_path"), out_dir, ours.rxr_records, ours.rxr_seed,
+              ours.deictic_set)
         return
     if "lora" not in out_dir.name.lower():
         sys.exit(f"--output_dir {out_dir}: the name must contain 'lora' (NaVILA loads adapters only from such paths)")
 
     mode = use_sdpa_if_needed(ours.attention)
     patch_4bit_loading()
-    counts = register(ours.mix.resolve(), out_dir, ours.rxr_records, ours.rxr_seed)
+    counts = register(ours.mix.resolve(), out_dir, ours.rxr_records, ours.rxr_seed, ours.deictic_set)
     if int(os.environ.get("RANK", "0")) == 0:
         print(f"[navila_lora] attention {mode}; records {counts}; mixture {navila_arg('--data_mixture')}", flush=True)
 

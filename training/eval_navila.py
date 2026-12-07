@@ -9,6 +9,9 @@ where it stopped (--force to answer again).
   python training/eval_navila.py --adapter ~/deictic/runs/deictic-s1r1-lora
   python training/eval_navila.py --adapter ... --variants base,adapter --limit 5   # a quick look
 
+--deictic-set reads another set of deictic/'s layout instead (the injection study's deictic_<method>/,
+docs/injection_study.md): its eval.json, frames/ and export_report.json.
+
 Variants pair a model with a dataset and a treatment of the pointing frames:
 
   base, adapter                  deictic/eval.json, the frames as recorded
@@ -106,11 +109,11 @@ def episode_of(video_id: str) -> str:
     return video_id.rsplit("-", 1)[0]
 
 
-def load_records(mix: Path, dataset: str, limit: int | None) -> tuple[list[dict], Path]:
+def load_records(mix: Path, dataset: str, limit: int | None, deictic_set: str = "deictic") -> tuple[list[dict], Path]:
     if dataset == "rxr":
         records, folder = json.loads((mix / "rxr_eval.json").read_text()), mix / "rxr"
     else:
-        records, folder = json.loads((mix / "deictic" / "eval.json").read_text()), mix / "deictic" / "frames"
+        records, folder = json.loads((mix / deictic_set / "eval.json").read_text()), mix / deictic_set / "frames"
     if limit:
         # whole episodes, so first decisions and their follow-ups stay together
         keep, episodes = [], []
@@ -125,14 +128,14 @@ def load_records(mix: Path, dataset: str, limit: int | None) -> tuple[list[dict]
     return records, folder
 
 
-def pointing_frames(mix: Path) -> dict[str, int]:
+def pointing_frames(mix: Path, deictic_set: str = "deictic") -> dict[str, int]:
     """How many frames at the front of each episode's history show the pointing (make export wrote it)."""
-    report = json.loads((mix / "deictic" / "export_report.json").read_text())
+    report = json.loads((mix / deictic_set / "export_report.json").read_text())
     return {e["uid"]: e["pointing frames"] for e in report["per episode"]}
 
 
-def episode_fields(mix: Path) -> dict[str, dict]:
-    report = json.loads((mix / "deictic" / "export_report.json").read_text())
+def episode_fields(mix: Path, deictic_set: str = "deictic") -> dict[str, dict]:
+    report = json.loads((mix / deictic_set / "export_report.json").read_text())
     return {e["uid"]: e for e in report["per episode"]}
 
 
@@ -263,8 +266,8 @@ def num(x, suffix: str = "") -> str:
 
 def markdown(report: dict) -> str:
     lines = ["# NaVILA on the pointing episodes: base vs the LoRA adapter", ""]
-    lines += [f"Run `{report['adapter']}`, {report['precision']}, greedy decoding, "
-              f"attention `{report['attention']}`.", ""]
+    lines += [f"Run `{report['adapter']}` on `{report.get('deictic set', 'deictic')}`, {report['precision']}, "
+              f"greedy decoding, attention `{report['attention']}`.", ""]
 
     deictic = [v for v in report["variants"] if not v.endswith("-rxr")]
     if deictic:
@@ -365,6 +368,7 @@ def main():
     ap.add_argument("--attention", choices=("auto", "flash", "sdpa"), default="auto")
     ap.add_argument("--limit", type=int, help="first N episodes only (a quick look)")
     ap.add_argument("--rxr-records", type=int, default=300, help="records of rxr_eval.json to use")
+    ap.add_argument("--deictic-set", default="deictic", help="folder in --mix to evaluate on (e.g. deictic_give_ray)")
     ap.add_argument("--force", action="store_true", help="answer again even where predictions exist")
     args = ap.parse_args()
 
@@ -388,8 +392,8 @@ def main():
 
     attention = use_sdpa_if_needed(args.attention)
     num_frames = json.loads((args.model / "config.json").read_text()).get("num_video_frames", 8)
-    points = pointing_frames(args.mix)
-    episodes = episode_fields(args.mix)
+    points = pointing_frames(args.mix, args.deictic_set)
+    episodes = episode_fields(args.mix, args.deictic_set)
     print(f"[eval] {len(variants)} variant(s) -> {out_dir}; attention {attention}, {args.precision}, "
           f"{num_frames} frames", flush=True)
 
@@ -413,14 +417,15 @@ def main():
         print(f"[eval] {which} fingerprint {fp:.4f}", flush=True)
         for v in todo:
             _, dataset, ablate = VARIANTS[v]
-            records, folder = load_records(args.mix, dataset, args.limit)
+            records, folder = load_records(args.mix, dataset, args.limit, args.deictic_set)
             if dataset == "rxr":
                 records = records[: args.rxr_records]
             print(f"[eval] {v}: {len(records)} records", flush=True)
             preds = answer_all(quick_infer, (tokenizer, model, image_processor), records, folder,
                                points if dataset == "deictic" else {}, ablate, num_frames)
             (out_dir / f"predictions_{v}.json").write_text(json.dumps(
-                {"variant": v, "model": which, "dataset": dataset, "ablate pointing frames": ablate,
+                {"variant": v, "model": which, "dataset": dataset, "deictic set": args.deictic_set,
+                 "ablate pointing frames": ablate,
                  "fingerprint": fp, "predictions": preds}, indent=1))
             predictions[v] = preds
         del model, tokenizer, image_processor  # the next model needs the card
@@ -429,7 +434,7 @@ def main():
 
     report = {
         "adapter": str(args.adapter) if args.adapter else None,
-        "base model": str(args.model),
+        "base model": str(args.model), "deictic set": args.deictic_set,
         "precision": args.precision, "attention": attention,
         "variants": variants, "fingerprints": fingerprints,
         "scores": {v: score(predictions[v], parse_navila_output,

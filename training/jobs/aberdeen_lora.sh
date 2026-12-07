@@ -20,6 +20,8 @@ MODEL_DIR=${MODEL_DIR:-$ROOT/models/navila-llama3-8b-8f}
 MIX=${MIX:-$REPO/data/navila_mix}  # from the workstation: deictic/, rxr_replay.json, rxr/
 GPUS=${GPUS:-0,1}                  # nvidia-smi indices: 0, 1 = RTX 6000 (2 = the 16 GB RTX 5000)
 RUN=${RUN:-deictic-s1r1}
+DEICTIC_SET=${DEICTIC_SET:-deictic}  # folder in $MIX to train on: deictic, or deictic_<method> (injection study)
+SEED=${SEED:-0}                      # NaVILA's trainer seed (LoRA init, data order); the data stays the same
 
 DEICTIC_REPEAT=${DEICTIC_REPEAT:-2}  # our train records (666 with mirrored) seen this often per epoch
 RXR_RECORDS=${RXR_RECORDS:-2000}     # RxR replay records per epoch, whole trajectories (forgetting)
@@ -39,6 +41,7 @@ cd "$NAVILA_DIR"
 
 if [ -n "${CHECK:-}" ]; then
     exec python "$REPO/training/navila_lora.py" --check --mix "$MIX" --rxr-records "$RXR_RECORDS" \
+        --deictic-set "$DEICTIC_SET" \
         --model_name_or_path "$MODEL_DIR" --output_dir "$ROOT/runs/check-lora"
 fi
 
@@ -51,11 +54,12 @@ else
 fi
 mkdir -p "$OUT"
 NPROC=$(tr ',' '\n' <<<"$GPUS" | grep -c .)
-echo "run $OUT on GPUs $GPUS: deictic x$DEICTIC_REPEAT + $RXR_RECORDS RxR, lr $LR, LoRA r$LORA_R" | tee -a "$OUT/train.log"
+echo "run $OUT on GPUs $GPUS: $DEICTIC_SET x$DEICTIC_REPEAT + $RXR_RECORDS RxR, lr $LR, LoRA r$LORA_R, seed $SEED" \
+    | tee -a "$OUT/train.log"
 
 torchrun --nproc_per_node="$NPROC" --master_port="$PORT" "$REPO/training/navila_lora.py" \
-    --mix "$MIX" --rxr-records "$RXR_RECORDS" \
-    --model_name_or_path "$MODEL_DIR" --version llama_3 --seed 0 \
+    --mix "$MIX" --rxr-records "$RXR_RECORDS" --deictic-set "$DEICTIC_SET" \
+    --model_name_or_path "$MODEL_DIR" --version llama_3 --seed "$SEED" \
     --data_mixture "deictic*$DEICTIC_REPEAT+rxr_replay" \
     --vision_tower "$MODEL_DIR/vision_tower" --mm_vision_select_feature cls_patch \
     --mm_projector mlp_downsample --mm_vision_select_layer -2 \
