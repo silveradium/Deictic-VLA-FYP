@@ -45,6 +45,15 @@ ALL = ("raw",) + VISUAL + TEXT
 _TURN = re.compile(r"turn (left|right) (\d+(?:\.\d+)?) degree")
 
 
+def _np_json(o):
+    """json.dumps default: numpy scalars and arrays (MediaPipe-derived values) as plain Python."""
+    if isinstance(o, np.generic):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
+
 def episode_of(video_id: str) -> str:
     return video_id.rsplit("-", 1)[0]
 
@@ -334,7 +343,7 @@ def run(mix: Path, methods: list[str], cfg: dict, annotations: Path | None, src_
             if i % 20 == 0 or i == len(uids):
                 print(f"    {i}/{len(uids)}", flush=True)
         (mix / "injection_analysis.json").write_text(json.dumps(
-            {"config": cfg, "intrinsics (crop)": K.__dict__, "mediapipe": lm.name, "episodes": analysis}))
+            {"config": cfg, "intrinsics (crop)": K.__dict__, "mediapipe": lm.name, "episodes": analysis}, default=_np_json))
     else:
         analysis = {u: {"uid": u, "gesture (annotations)": u not in absent} for u in uids}
     oracle = oracle_bearings(report, uids)
@@ -365,8 +374,8 @@ def run(mix: Path, methods: list[str], cfg: dict, annotations: Path | None, src_
                 for s, rs in records.items():
                     recs[s], info["records"][s] = text_for(m, rs, analysis, oracle, cfg)
         for s, rs in recs.items():
-            (out / f"{s}.json").write_text(json.dumps(rs))
-        (out / "augment_report.json").write_text(json.dumps(info, indent=1))
+            (out / f"{s}.json").write_text(json.dumps(rs, default=_np_json))
+        (out / "augment_report.json").write_text(json.dumps(info, indent=1, default=_np_json))
         summary[m] = info.get("counts") or info.get("records") or {}
         print(f"[augment] {m}: {summary[m]}", flush=True)
 
@@ -420,7 +429,7 @@ def main():
     if unknown:
         sys.exit(f"unknown method(s) {unknown}; pick from {ALL}")
     summary = run(args.mix, methods, cfg, args.annotations, args.src)
-    (args.mix / "injection_summary.json").write_text(json.dumps(summary, indent=1))
+    (args.mix / "injection_summary.json").write_text(json.dumps(summary, indent=1, default=_np_json))
     if args.sheet:
         from data_pipeline.injection.sheet import contact_sheet
 
