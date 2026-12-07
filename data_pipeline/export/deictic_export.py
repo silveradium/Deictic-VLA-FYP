@@ -19,8 +19,12 @@ Frames are squared like navila_node.to_navila_view (OpenCV, image_mode, 512 px).
 Odometry arrives seconds later than the camera frames (data_pipeline/real/sync.py): it is moved onto
 the camera's clock first, per episode, or every frame would show the robot later than its label says.
 The same lag means the recording can end before the odometry has seen the robot stop. Such an episode
-keeps only the actions the odometry saw completed (its last one may have gone on, so it is dropped too)
-and gets no stop record.
+keeps only the actions the odometry saw completed (its last one may have gone on, so it is dropped too).
+The recording itself was ended after the robot stopped, so its stop is taken from the camera instead:
+when the last frames look still (sync.still_from), a stop record is added whose current frame is the
+first still one. The move before it, which the odometry never measured, has no record, and its unit
+frames are not in that history (the stop record's history jumps from the last measured unit to the end).
+--no-video-stop gives stop records only where the odometry saw the stop.
 
 t_go is the second Enter where the recorder logged it. Recorders that only log start and end (the
 instruction typed afterwards) have no such time: there t_go is just before the robot starts moving,
@@ -64,7 +68,7 @@ from data_pipeline.real.navila_input import MAX_GAP_S, load_params, pick_gesture
 from data_pipeline.real.odom_actions import (STOP, TURN_LEFT, TURN_RIGHT, Action, merge_units, odom_to_units,
                                              wrap_deg)
 from data_pipeline.real.path_stats import path_stats
-from data_pipeline.real.sync import MIN_CORR, estimate_lag, to_camera_clock
+from data_pipeline.real.sync import MIN_CORR, estimate_lag, still_from, to_camera_clock
 
 CAMERA = "/orbbec/color/image_raw/compressed"
 ODOM = "/odom"
@@ -170,6 +174,7 @@ class Plan:
     history: list = field(default_factory=list)   # JPEG bytes, in history order
     n_pointing: int = 0
     complete: bool = False                        # the odometry saw the robot stop
+    stop_from_video: bool = False                 # stop record from the camera: last history frame is the still end
     lag: float | None = None                      # odometry behind the camera, s
     lag_corr: float = 0.0
     t_go: float | None = None                     # s after the first frame
@@ -177,8 +182,12 @@ class Plan:
     problems: list = field(default_factory=list)
     flipped: bool = False                         # frames written mirrored left-right
 
+    @property
+    def has_stop(self) -> bool:
+        return self.complete or self.stop_from_video
 
-def plan_episode(ep_dir: Path, uid: str, params: dict) -> Plan:
+
+def plan_episode(ep_dir: Path, uid: str, params: dict, video_stop: bool = True) -> Plan:
     plan = Plan(uid)
     meta = json.loads((ep_dir / "episode.json").read_text()) if (ep_dir / "episode.json").exists() else {}
     plan.instruction = " ".join((meta.get("instruction") or "").split())
@@ -252,6 +261,20 @@ def plan_episode(ep_dir: Path, uid: str, params: dict) -> Plan:
             plan.problems.append(f"no frame within {MAX_GAP_S} s of {t - t_go:+.1f} s after go")
         observed.append(i)
     plan.history = [frames[i][1] for i in pointing + observed]
+
+    if video_stop and not plan.complete:
+        # The recording was ended after the robot stopped, but the odometry (~2.6 s late) ends while it
+        # still moves. The camera shows the stop: if its end looks still, add a stop record whose
+        # current frame is the first still one. The move between the last frame the odometry placed and
+        # this one has unknown size, so it stays out (no record), and its frames are not in the history.
+        t_seen = times[observed[-1]]
+        still = still_from([f for f in frames if f[0] > t_seen])
+        if still is not None:
+            i = nearest(times, still)
+            if times[i] > t_seen:
+                plan.actions.append(Action(STOP, 0.0, times[i]))
+                plan.history.append(frames[i][1])
+                plan.stop_from_video = True
     return plan
 
 
@@ -269,15 +292,17 @@ def mirrored(plan: Plan) -> Plan:
 
 
 def records(plan: Plan, stop_repeat: int) -> list[dict]:
-    """The episode's decision records: history = pointing frames, frame at go, one frame per unit done."""
+    """The episode's decision records: history = pointing frames, frame at go, one frame per unit done
+    (and, for a stop from the video, the first still frame at the end)."""
     out, done = [], 0
+    extra = 1 if plan.stop_from_video else 0
     for k, a in enumerate(plan.actions):
-        n = plan.n_pointing + 1 + done
+        n = plan.n_pointing + 1 + done + (extra if a.kind == STOP else 0)
         rec = {"video_id": f"{plan.uid}-{k}", "q": plan.instruction, "a": a.answer(),
                "frames": [f"{plan.uid}/{p:04d}.jpg" for p in range(n)]}
         out += [rec] * (stop_repeat if a.kind == STOP else 1)
         done += units(a)
-    assert plan.n_pointing + 1 + done == len(plan.history), plan.uid
+    assert plan.n_pointing + 1 + done + extra == len(plan.history), plan.uid
     return out
 
 
@@ -322,15 +347,17 @@ def split_by_turn(plans: list[Plan], eval_fraction: float, seed: int) -> dict[st
 
 
 def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: float,
-                    eval_fraction: float = 0.2, seed: int = 0, strict: bool = True, flip: bool = True) -> dict:
+                    eval_fraction: float = 0.2, seed: int = 0, strict: bool = True, flip: bool = True,
+                    video_stop: bool = True) -> dict:
     """Episodes -> out_dir/{train,eval}.json + out_dir/frames/<uid>/NNNN.jpg (overwritten; frames of
     episodes left out since an earlier run stay on disk, unreferenced).
 
     strict: leave out episodes with any problem (labels or pointing frames can't be trusted);
     otherwise only those that can't be converted at all. Eval episodes get no stop repeats.
     flip: add each train episode mirrored as well (after the split, so eval stays unseen).
+    video_stop: when the odometry ends before the stop, take the stop from the camera (plan_episode).
     """
-    plans = [plan_episode(d, f"{d.parent.name}_{d.name}", params) for d in ep_dirs]
+    plans = [plan_episode(d, f"{d.parent.name}_{d.name}", params, video_stop) for d in ep_dirs]
     usable = [p for p in plans if p.actions and p.history and (not strict or not p.problems)]
     splits = split_by_turn(usable, eval_fraction, seed)
     split_of = {p.uid: s for s, ps in splits.items() for p in ps}
@@ -338,7 +365,7 @@ def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: flo
         splits["train"] = splits["train"] + [mirrored(p) for p in splits["train"]]
     train = splits["train"]
     moves = sum(1 for p in train for a in p.actions if a.kind != STOP)
-    repeat = stop_repeat_for(moves, sum(p.complete for p in train), target_stop_share)
+    repeat = stop_repeat_for(moves, sum(p.has_stop for p in train), target_stop_share)
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -351,7 +378,8 @@ def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: flo
         with open(out_dir / f"{split}.json", "w") as f:
             json.dump(recs, f)
         counts[split] = {"episodes": len(ps), "mirrored": sum(p.flipped for p in ps),
-                         "with stop": sum(p.complete for p in ps), "records": len(recs),
+                         "with stop": sum(p.has_stop for p in ps),
+                         "stop from video": sum(p.stop_from_video for p in ps), "records": len(recs),
                          "turn groups": dict(sorted(Counter(turn_group(p) for p in ps).items())),
                          "answers": dict(Counter(r["a"] for r in recs).most_common())}
     return {
@@ -362,7 +390,7 @@ def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: flo
         "per episode": [{"uid": p.uid, "split": split_of.get(p.uid, "left out"), "instruction": p.instruction,
                          **instruction_tags(p.instruction), "turn group": turn_group(p) if p.actions else "",
                          "first turn deg": p.first_turn_deg, "steps": len(p.actions), "stop seen": p.complete,
-                         "pointing frames": p.n_pointing, "lag s": p.lag, "lag corr": p.lag_corr,
+                         "stop from video": p.stop_from_video, "pointing frames": p.n_pointing, "lag s": p.lag, "lag corr": p.lag_corr,
                          "t_go s": p.t_go, "problems": p.problems,
                          "labels": ", ".join(a.text() for a in p.actions)} for p in plans],
     }
@@ -388,6 +416,8 @@ def main():
                     help="share of stop records; default: the RxR replay set's (navila_mix/rxr_report.json), else 0.08")
     ap.add_argument("--no-strict", action="store_true", help="keep episodes with warnings")
     ap.add_argument("--no-flip", action="store_true", help="don't add mirrored copies of the train episodes")
+    ap.add_argument("--no-video-stop", action="store_true",
+                    help="stop records only where the odometry saw the stop (the export before video stops)")
     args = ap.parse_args()
 
     share = args.stop_share
@@ -403,7 +433,7 @@ def main():
     params = load_params()
     print(f"{len(eps)} episodes, inference settings {params}, stop share {share:.3f}", flush=True)
     rep = export_episodes(eps, args.out, params, share, args.eval_fraction, args.seed, not args.no_strict,
-                          not args.no_flip)
+                          not args.no_flip, not args.no_video_stop)
     (args.out / "export_report.json").write_text(json.dumps(rep, indent=1))
 
     left_out = Counter()
@@ -415,7 +445,8 @@ def main():
         print(f"  left out {n:3}: {reason}")
     for split in ("train", "eval"):
         c = rep[split]
-        print(f"{split:5}: {c['episodes']} episodes ({c['mirrored']} mirrored, {c['with stop']} with stop), "
+        print(f"{split:5}: {c['episodes']} episodes ({c['mirrored']} mirrored, {c['with stop']} with stop, "
+              f"{c['stop from video']} of them from the video), "
               f"{c['records']} records, "
               f"turn groups {c['turn groups']}")
     print("instructions:", dict(Counter(e["instruction"] for e in rep["per episode"]).most_common()))

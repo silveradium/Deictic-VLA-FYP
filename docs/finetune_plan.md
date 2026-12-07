@@ -5,6 +5,35 @@ should start by reading this file). Branch: `data/deictic-finetune`. The questio
 fine-tuning on our real Go2 episodes teach NaVILA to go where a person points, and by how much
 compared with the base model?
 
+## Two deictic exports: which is which (2026-12-06)
+
+| Folder (under `data/navila_mix/`) | What it is | Stops | Records (train / eval) | Used by |
+|---|---|---|---|---|
+| **`deictic/`** (current; scripts read this) | **Stops from the video.** Re-export of 2026-12-06 with the stop taken from the camera when the odometry ends before it | train 74 of 95 episodes (148 records with mirrors), eval 18 of 23 | 762 / 92 | every run and evaluation from now on |
+| **`deictic_odom_stops/`** (backup, don't change) | **Stops from the odometry only.** The original export of 2026-11-03 | train 13 of 95 (26 + repeated 2x = 52 records), eval 3 of 23 | 666 / 77 | all runs so far: NaVILA `deictic-s1r1-lora`, `deictic-s1r1-dpqa-lora`, StreamVLN and NaVIDA `*-s1r1-dpqa-lora`, and the 3-model comparison (`runs/comparison`) |
+
+- Same 118 episodes, same train / eval split, same frames: the new export only adds one stop frame to
+  the episodes that got a video stop (137 new files; every old frame is byte-identical). Every
+  non-stop record is the same in both.
+- Per episode, `export_report.json` says which kind of stop it has: `"stop seen": true` (odometry) or
+  `"stop from video": true` (camera).
+- **The video stop:** the recording was always ended after Roxy stopped, but the odometry (~2.6 s
+  late) ends while it is still moving. If the frames after the last measured unit end with 0.5 s of
+  still camera (median image shift < 6 px/s, `sync.still_from`), a stop record is added whose current
+  frame is the first still one. The move before it was never measured: it has no record, and its unit
+  frames are not in the stop's history (the history jumps from the last measured frame to the stop).
+- **Train stop share is now 19%** (148 of 762), above the 7.8% target (RxR's share): the stop repeat
+  can't go below 1. Watch for early stops after retraining.
+- **To reproduce the old export:** `--no-video-stop` gives files byte-identical to
+  `deictic_odom_stops/`.
+- **Library versions matter:** export with opencv 4.8 + numpy 1.26. With opencv 5.1 / numpy 2.5 the
+  lag measurement shifts slightly, ep_017 and ep_126 drop out and the split reshuffles.
+- **Not redone yet:** `deictic/frames_noperson/` is the old one copied over, so the 15 new eval stop
+  frames have no masked copy: rerun `training/mask_person.py` (GPU) before the `noperson` variants.
+  `eval_navila.py` / `eval_vla.py` now read the new `eval.json` (92 records), so new scores are not
+  directly comparable with the old reports (77 records); compare first decisions, or point `--mix` at
+  a folder whose `deictic/` is the backup.
+
 ## Status (2026-11-20)
 
 | Step | State | Where |
@@ -183,7 +212,7 @@ run continues where it stopped. Takes about an hour for the 831 answers of the f
 | Labels | NaVILA's exact training wording, made from odometry at export time: `The next action is turn left 45 degree.`, `... move forward 75 cm.`, `I think I should stop because I have finished the instruction.` | 130 episodes is too few to also teach a new output format; keeps the base model comparable |
 | Model input | Same rules as inference (`roxy.yaml` navila_node: `image_mode: crop`, `gesture_frames: 4`, `gesture_window_s: 3.0`). Pointing frames go first in the history; NaVILA's frame sampling always keeps frame 0 | What the model is trained on must match what Roxy gives it |
 | Test split | Random 20% of episodes (seed 0), drawn within each first-turn group (left / right x under / over 45 degrees, straight) | Recording order did not always follow the protocol, so spots can't be recovered; the groups keep left/right and small/large turns balanced in the test set |
-| Missing endings | Keep only actions the odometry saw completed; no stop record when the stop was not seen | The odometry lag cut off the end of most drives (below); invented endings would be worse than fewer labels |
+| Missing endings | Keep only actions the odometry saw completed. Stop: from the odometry when it saw it, else (since 2026-12-06) from the camera when the video ends still; the unmeasured last move still has no record | The odometry lag cut off the end of most drives (below); invented move sizes would be worse than fewer labels, but the stop itself is visible in the video (recordings were ended after Roxy stopped) |
 | Mirroring | Every train episode is added a second time mirrored: frames flipped left-right, turn left / right swapped (`--no-flip` to leave out). Eval episodes are never mirrored | A mirrored episode is a valid one (person points the other way, robot turns the other way; frames are cropped about the heading). Doubles the train set and balances left / right, but adds no new rooms, people or targets |
 | Replay | RxR only: per epoch our 666 train records x2 plus ~2,000 RxR records (29 whole trajectories of `rxr_replay.json`), so ours are ~40% | Against forgetting general navigation, without repeating our small set 10x+; R2R would be a 20 GB download |
 | Training | LoRA r16 / alpha 32 / dropout 0.05 on the language model only, 4-bit NF4 base, vision tower and projector frozen; lr 1e-4 cosine, warmup 3%; 16 samples per step; 1 epoch | Small dataset; fits a 24 GB card; a first run to compare against the base model |
@@ -213,12 +242,16 @@ are broken down by what the data itself shows: first-turn direction and size, ob
 - **The end of most drives is missing.** The recording stopped while the odometry was still seconds
   behind, so in most episodes the odometry ends with Roxy still moving. The pointing, the first turn and
   the first steps survive; the last steps and the stop mostly do not. Only 16 of the 118 used episodes
-  have their stop.
+  have their stop in the odometry. `/imu` and `/go2_states` don't help: both come over the same link and
+  are exactly as late (measured 2026-12-06, all 130 episodes). The camera does see the stop: 92 of the
+  118 now get it from the video (see "Two deictic exports" above).
 - **Left out (12):** no odometry (ep_030), robot never moves in the odometry (ep_031), lag not
   measurable (camera gaps, ep_020, 032, 033, 121, 122), odometry gap (ep_016), driving starts before
   2 pointing frames (ep_019, 035), nothing completed before the odometry ends (ep_060, 077).
 
 ### Export result (`make export SESSION=S1-R1`, seed 0)
+
+Original export, odometry stops only (2026-11-03, now `data/navila_mix/deictic_odom_stops/`):
 
 | | Episodes | With stop | Records | First-turn groups |
 |---|---|---|---|---|
@@ -227,7 +260,15 @@ are broken down by what the data itself shows: first-turn direction and size, ob
 
 Train answers: turn left 36%, turn right 36%, forward 20%, stop 7.8% (stop records repeated 2x to
 match RxR's stop share). Without mirroring: 333 records, right 43% / left 29%. Per-episode details
-(split, turn group, lag, labels, problems): `data/navila_mix/deictic/export_report.json`.
+(split, turn group, lag, labels, problems): `export_report.json` in that folder.
+
+Current export, stops from the video too (2026-12-06, `data/navila_mix/deictic/`; same episodes,
+split and turn groups):
+
+| | Episodes | With stop (odometry + video) | Records |
+|---|---|---|---|
+| train | 95 + 95 mirrored | (13 + 61) x 2 = 148 | 762, stop 19% (not repeated) |
+| eval | 23 | 3 + 15 = 18 | 92 |
 
 ## Where the data lives and moves
 

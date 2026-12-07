@@ -27,9 +27,21 @@ SMOOTH_S = 0.3             # moving average over both curves
 SEARCH_S = (-2.0, 5.0)     # lags tried: odometry time = camera time + lag
 MIN_CORR = 0.5             # below this the measured lag is not trusted
 
+# Standing still, from the camera alone: the median image shift over STILL_WINDOW_S below STILL_SHIFT.
+# Calibrated on S1-R1 against the odometry where it covers the episode (every other episode, 0.5 s
+# windows): at 6 px/s 93% of still windows pass and 5% of moving ones do (3 px/s: 88% / 2%). Moving
+# windows have a median of 35 px/s. The 16 episodes whose odometry saw the stop end at 0.4-14 px/s, 13 of
+# them under 6.2: someone walking close to the camera moves the picture. 6 rather than 3 because the
+# recordings were ended after the robot stopped, so a still end is by far the likelier one.
+# Walking forward barely shifts the picture, but the Go2's gait shakes it, which is why the shift is taken
+# in any direction. Pixel differences don't separate the two: the person walking in view changes as many
+# pixels as the robot moving.
+STILL_WINDOW_S = 0.5
+STILL_SHIFT = 6.0          # px/s at SIZE
 
-def shift_rate(frames) -> list[tuple[float, float]]:
-    """[(t, horizontal image shift in px/s)] between consecutive JPEG frames [(t, bytes)]."""
+
+def _shifts(frames) -> list[tuple[float, float, float]]:
+    """[(t, dx px/s, dy px/s)] image shift between consecutive JPEG frames [(t, bytes)], t the midpoint."""
     win = cv2.createHanningWindow(SIZE, cv2.CV_32F)
     out, prev = [], None
     for t, jpeg in frames:
@@ -38,10 +50,41 @@ def shift_rate(frames) -> list[tuple[float, float]]:
             continue
         gray = cv2.resize(gray, SIZE).astype(np.float32)
         if prev is not None and t > prev[0]:
-            (dx, _), _ = cv2.phaseCorrelate(prev[1], gray, win)
-            out.append(((prev[0] + t) / 2, dx / (t - prev[0])))
+            (dx, dy), _ = cv2.phaseCorrelate(prev[1], gray, win)
+            dt = t - prev[0]
+            out.append(((prev[0] + t) / 2, dx / dt, dy / dt))
         prev = (t, gray)
     return out
+
+
+def shift_rate(frames) -> list[tuple[float, float]]:
+    """[(t, horizontal image shift in px/s)] between consecutive JPEG frames [(t, bytes)]."""
+    return [(t, dx) for t, dx, _ in _shifts(frames)]
+
+
+def still_from(frames, window_s: float = STILL_WINDOW_S, max_shift: float = STILL_SHIFT) -> float | None:
+    """The first time t from which the camera has looked still for window_s, every window from there
+    to the last frame passing too; None if the last window_s of frames doesn't look still.
+
+    "Looks still": median image shift (any direction, px/s) over the window below max_shift."""
+    shifts = [(t, float(np.hypot(dx, dy))) for t, dx, dy in _shifts(frames)]
+    if not shifts or shifts[-1][0] - shifts[0][0] < window_s:
+        return None
+    ts = np.array([t for t, _ in shifts])
+    speed = np.array([s for _, s in shifts])
+
+    def still_until(t_end: float) -> bool:
+        sel = speed[(ts > t_end - window_s) & (ts <= t_end)]
+        return len(sel) > 0 and float(np.median(sel)) < max_shift
+
+    first = None
+    for t_end in ts[::-1]:  # window ends, back from the last one, while they all look still
+        if t_end - window_s < ts[0]:
+            break
+        if not still_until(t_end):
+            break
+        first = float(t_end)
+    return first
 
 
 def _smooth(x: np.ndarray) -> np.ndarray:
