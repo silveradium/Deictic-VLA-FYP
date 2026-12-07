@@ -20,14 +20,14 @@ mediapipe:
   hand_max_angle_deg: 45        # finger direction vs forearm
 
 camera:
-  # Orbbec colour stream as recorded (640x480). ASSUMED until /orbbec/color/camera_info is read:
-  # Gemini 335 RGB 55 deg vertical FOV -> f = 240 / tan(27.5 deg) = 461 px. Replace with camera_info.
+  # Orbbec colour stream as recorded (640x480), from /orbbec/color/camera_info (identical in every
+  # S1-R1 bag; plumb_bob distortion d = [0.0065, -0.0486, -0.0001, 0.0003, 0.0335], small, not applied).
   width: 640
   height: 480
-  fx: 461.0
-  fy: 461.0
-  cx: 319.5
-  cy: 239.5
+  fx: 461.352
+  fy: 461.273
+  cx: 323.900
+  cy: 241.801
   height_m: 0.70                # camera above the floor, only used when the person's feet are out of view.
                                 # 0.65-0.79 m measured from the S1-R1 sample (feet landmarks), any focal length
   robot_centre_behind_m: 0.0    # robot centre this far behind the camera, for the bearing
