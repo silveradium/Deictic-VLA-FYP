@@ -32,7 +32,8 @@ endif
 .PHONY: help setup build build-ros build-navila collect infer navila-server down ros-shell \
         instruct navila-stop robot-stop trick calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-volume pi-up pi-down pi-logs pi-shell \
-        demo-site demo-gpu dashboard navila-probe bag2ep export train-submit mic-check
+        demo-site demo-gpu dashboard navila-probe bag2ep export train-submit mic-check \
+        streamvln-setup streamvln-habitat
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -156,6 +157,18 @@ navila-health: ## Check the NaVILA server answers at NAVILA_SERVER_URL (run on t
 	@url=$$(grep -oP '^NAVILA_SERVER_URL=\K\S+' .env); \
 	curl -fsS --max-time 5 "$$url/health" && echo "  <- NaVILA server OK at $$url" \
 		|| { echo "NaVILA server not reachable at $$url (server running? Tailscale up on both, or the SSH tunnel open?)"; exit 1; }
+
+# --- StreamVLN (eval/streamvln; conda env, not Docker) --------------------------
+STREAMVLN_PY = $(shell conda info --base 2>/dev/null)/envs/$(or $(STREAMVLN_ENV),streamvln)/bin/python
+SPLIT ?= val_seen_17DRP
+QUANT ?= 8bit
+
+streamvln-setup: ## StreamVLN: conda env + Habitat 0.2.4, upstream clone, real-world checkpoint (~16 GB), free MP3D scene
+	bash eval/streamvln/setup_env.sh
+
+streamvln-habitat: ## StreamVLN in Habitat R2R: SPLIT=val_seen_17DRP|train_17DRP QUANT=8bit|4bit|bf16 VIDEO=1 FRESH=1 ARGS="..."
+	PYTHONNOUSERSITE=1 $(STREAMVLN_PY) eval/streamvln/habitat_eval.py --split $(SPLIT) --quant $(QUANT) \
+		$(if $(VIDEO),--save_video) $(if $(FRESH),--fresh) $(ARGS)
 
 # --- Pi (run these on the Pi; robot/pi/README.md) ------------------------------
 build-pi: ## On the Pi: build the Pi image (arm64 Humble + Orbbec driver)
