@@ -33,7 +33,7 @@ endif
         instruct navila-stop robot-stop trick calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-volume pi-up pi-down pi-logs pi-shell \
         demo-site demo-gpu dashboard navila-probe bag2ep export train-submit mic-check \
-        streamvln-setup streamvln-habitat
+        streamvln-setup streamvln-habitat synth-setup synth-assets synth-episode synth-plan synth-run synth-pause synth-summary
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -169,6 +169,41 @@ streamvln-setup: ## StreamVLN: conda env + Habitat 0.2.4, upstream clone, real-w
 streamvln-habitat: ## StreamVLN in Habitat R2R: SPLIT=val_seen_17DRP|train_17DRP QUANT=8bit|4bit|bf16 VIDEO=1 FRESH=1 ARGS="..."
 	PYTHONNOUSERSITE=1 $(STREAMVLN_PY) eval/streamvln/habitat_eval.py --split $(SPLIT) --quant $(QUANT) \
 		$(if $(VIDEO),--save_video) $(if $(FRESH),--fresh) $(ARGS)
+
+# --- Synthetic pointing episodes (data_pipeline/synthetic; Isaac Sim 5.1 + Isaac Lab, conda env) ---------
+SYNTH_ENV ?= env_isaaclab
+ISAACLAB_DIR ?= $(HOME)/IsaacLab
+SYNTH_DATA_DIR := $(or $(DATA_DIR),$(shell grep -oP '^DATA_DIR=\K\S+' .env 2>/dev/null),./data)
+SYNTH_OUT ?= $(SYNTH_DATA_DIR)/synthetic/SYN-v1
+SYNTH_PY = $$(conda info --base)/envs/$(SYNTH_ENV)/bin/python
+SYNTH_ISAAC = source $$(conda info --base)/etc/profile.d/conda.sh && conda activate $(SYNTH_ENV) && \
+	$(ISAACLAB_DIR)/isaaclab.sh -p
+
+synth-setup: ## Synthetic data: the bag writer's pure-Python deps (mcap) into data_pipeline/synthetic/.deps
+	$(SYNTH_PY) -m pip install --no-user --target data_pipeline/synthetic/.deps mcap mcap-ros2-support
+
+synth-assets: ## Synthetic data, once: props (Poly Haven + NVIDIA) + MP3D scan -> USD, catalog; storey caches
+	$(SYNTH_ISAAC) data_pipeline/synthetic/prepare_assets.py
+	$(SYNTH_PY) data_pipeline/synthetic/scene_prep.py
+
+synth-episode: ## One episode in the GUI: CATEGORY=core|long_horizon|ambiguity|no_pointing ENV= SEED= | SPEC=spec.json; HEADLESS=1
+	$(SYNTH_ISAAC) data_pipeline/synthetic/run_episode.py $(if $(SPEC),--spec $(SPEC)) \
+		$(if $(CATEGORY),--category $(CATEGORY)) $(if $(ENV),--env $(ENV)) --seed $(or $(SEED),0) \
+		$(if $(HEADLESS),--headless,--realtime --keep_open) $(ARGS)
+
+synth-plan: ## Plan the dataset (all specs, chunks) into SYNTH_OUT (SCALE=1.0 = the sim targets, ~6,300 episodes)
+	$(SYNTH_PY) data_pipeline/synthetic/generate.py plan --out $(SYNTH_OUT) --scale $(or $(SCALE),1.0)
+
+synth-run: ## Generate the planned episodes headless, resumable (WORKERS=2); keeps the machine awake while it runs
+	systemd-inhibit --what=sleep:idle --why="synthetic data generation" \
+		$(SYNTH_PY) data_pipeline/synthetic/generate.py run --out $(SYNTH_OUT) --workers $(or $(WORKERS),2)
+
+synth-pause: ## Pause synth-run: each worker finishes its current episode and exits (resume: make synth-run)
+	touch $(SYNTH_OUT)/PAUSE
+	@echo "pausing: workers stop after their current episode (~1 min); watch: nvidia-smi"
+
+synth-summary: ## Counts + README of the synthetic dataset (SYNTH_OUT)
+	$(SYNTH_PY) data_pipeline/synthetic/generate.py summary --out $(SYNTH_OUT)
 
 # --- Pi (run these on the Pi; robot/pi/README.md) ------------------------------
 build-pi: ## On the Pi: build the Pi image (arm64 Humble + Orbbec driver)
