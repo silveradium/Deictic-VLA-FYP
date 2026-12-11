@@ -7,6 +7,12 @@ things from outside, so the NaVILA fork stays unedited:
   navila_mix/rxr_replay.json, whole trajectories, written to the output dir) are registered by name
   for --data_mixture, e.g. `deictic*2+rxr_replay`. --deictic-set takes another set of the same layout
   (the injection study's deictic_<method>/) under the same name, so the mixture stays the same.
+- DP question answering. When navila_mix/dp_qa/train.json exists (deepoint tools/floor_labels/export_qa.py),
+  `dp_qa` is registered too: a seeded subset of about --dp-qa-records records, whole samples with their
+  mirrored copies, written to the output dir. Its records are questions ("How far should you turn to face
+  where the person is pointing?" -> "Turn left 85 degrees."), so they get QA_PROMPT instead of NaVILA's
+  navigation prompt: dataset type `vlnce_qa`, built by QADataset (see patch_dataset_builder).
+  Add it with e.g. `deictic*2+rxr_replay+dp_qa`.
 - Attention on GPUs older than Ampere (aberdeen's Quadro RTX 6000s are Turing). NaVILA's patched Llama
   (llava/train/transformers_replace) always calls FlashAttention 2, which needs compute capability 8.0.
   There, only the kernel call is swapped for PyTorch's scaled_dot_product_attention with the same
@@ -26,6 +32,7 @@ import argparse
 import json
 import os
 import random
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -33,7 +40,11 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-DEICTIC, RXR = "deictic", "rxr_replay"
+DEICTIC, RXR, DPQA = "deictic", "rxr_replay", "dp_qa"
+# For dp_qa: says it is a robot looking at the frames, but not "Your assigned task is ... decide your next
+# action", so the model can tell a question (exact answer) from a navigation instruction (action answer).
+QA_PROMPT = ("Imagine you are a robot. You have been given a video of historical observations {history}, "
+             "and current observation <image>\n. {question}")
 
 
 # --- attention ---------------------------------------------------------------------------------------
@@ -152,30 +163,115 @@ def rxr_subset(src: Path, n_records: int, seed: int) -> list[dict]:
     return out
 
 
-def register(mix: Path, out_dir: Path, rxr_records: int, seed: int, deictic_set: str = "deictic") -> dict:
-    """Write the RxR subset next to the run and register both datasets with NaVILA."""
+def dp_sample(video_id: str) -> str:
+    """One DP sample: its question records and its mirrored copy share this key."""
+    return re.sub(r"(_flip)?-(angle|side|front|hand)$", "", video_id)
+
+
+def dp_qa_subset(src: Path, n_records: int, seed: int) -> list[dict]:
+    """Whole DP samples (all questions, both mirror images), in a seeded random order, until about n_records.
+
+    Keeping a sample with its mirror keeps left and right turns balanced in any subset."""
+    by_sample = defaultdict(list)
+    for r in json.loads(src.read_text()):
+        by_sample[dp_sample(r["video_id"])].append(r)
+    order = sorted(by_sample)
+    random.Random(seed).shuffle(order)
+    out = []
+    for s in order:
+        if out and len(out) + len(by_sample[s]) / 2 > n_records:
+            break
+        out += by_sample[s]
+    return out
+
+
+def write_atomic(path: Path, recs: list[dict]) -> None:
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")  # every rank writes the same file: replace atomically
+    tmp.write_text(json.dumps(recs))
+    os.replace(tmp, path)
+
+
+def register(mix: Path, out_dir: Path, rxr_records: int, seed: int, dp_qa_records: int = 2000,
+             deictic_set: str = "deictic") -> dict:
+    """Write the RxR (and DP QA) subsets next to the run and register the datasets with NaVILA."""
     from llava.data.datasets_mixture import Dataset, add_dataset
 
     deictic_json = mix / deictic_set / "train.json"
     rxr_json = out_dir / "rxr_replay_subset.json"
     out_dir.mkdir(parents=True, exist_ok=True)
     recs = rxr_subset(mix / "rxr_replay.json", rxr_records, seed)
-    tmp = rxr_json.with_suffix(f".{os.getpid()}.tmp")  # every rank writes the same file: replace atomically
-    tmp.write_text(json.dumps(recs))
-    os.replace(tmp, rxr_json)
+    write_atomic(rxr_json, recs)
     add_dataset(Dataset(dataset_name=DEICTIC, dataset_type="vlnce", data_path=str(deictic_json),
                         image_path=str(mix / deictic_set / "frames"), description=f"Our Go2 pointing episodes ({deictic_set})"))
     add_dataset(Dataset(dataset_name=RXR, dataset_type="vlnce", data_path=str(rxr_json),
                         image_path=str(mix / "rxr"), description="RxR replay against forgetting"))
     n_deictic = len(json.loads(deictic_json.read_text()))
-    return {DEICTIC: n_deictic, RXR: len(recs), "rxr trajectories": len({trajectory(r["video_id"]) for r in recs}),
-            "deictic set": deictic_set}
+    counts = {DEICTIC: n_deictic, RXR: len(recs), "rxr trajectories": len({trajectory(r["video_id"]) for r in recs}),
+              "deictic set": deictic_set}
+    if (mix / DPQA / "train.json").exists():
+        dp = dp_qa_subset(mix / DPQA / "train.json", dp_qa_records, seed)
+        dp_json = out_dir / "dp_qa_subset.json"
+        write_atomic(dp_json, dp)
+        add_dataset(Dataset(dataset_name=DPQA, dataset_type="vlnce_qa", data_path=str(dp_json),
+                            image_path=str(mix / DPQA / "frames"), description="DP Dataset turn questions"))
+        angles = [r for r in dp if r["qa_type"] == "angle"]
+        counts[DPQA] = len(dp)
+        counts["dp_qa angle left/right"] = (sum(r["yaw_deg"] > 0 for r in angles), sum(r["yaw_deg"] <= 0 for r in angles))
+    return counts
+
+
+def make_qa_dataset():
+    """NaVILA's LazyVLNCEDataset with QA_PROMPT in place of the navigation prompt (a class, built late
+    because llava imports only work once NaVILA is on the path).
+
+    Frames are read and padded exactly as for vlnce (black frames in front up to --num_video_frames)."""
+    from llava.constants import IGNORE_INDEX
+    from llava.data.dataset import LazyVLNCEDataset, preprocess
+    from llava.mm_utils import process_image
+
+    class QADataset(LazyVLNCEDataset):
+        def __getitem__(self, i):
+            rec = self.list_data_dict[i]
+            paths = [os.path.join(self.image_folder, f) for f in rec["frames"]]
+            images, ok = self._load_video(paths, self.data_args.num_video_frames, self.data_args)
+            image_tensor = torch.stack([process_image(im, self.data_args, None) for im in images])
+            question = QA_PROMPT.format(history="<image>\n" * (len(images) - 1), question=rec["q"].strip())
+            conv = [{"from": "human", "value": question}, {"from": "gpt", "value": rec["a"] if ok else "Empty video."}]
+            d = preprocess([conv], self.tokenizer, has_image=True)
+            d = dict(input_ids=d["input_ids"][0], labels=d["labels"][0], image=image_tensor)
+            if not ok:
+                d["labels"][:] = IGNORE_INDEX
+            return d
+
+    return QADataset
+
+
+def patch_dataset_builder() -> None:
+    """Let NaVILA's legacy builder make `vlnce_qa` datasets; every other type goes through unchanged."""
+    from llava.data import builder
+    from llava.data.datasets_mixture import DATASETS_LEGACY
+
+    inner = builder.build_dataset_legacy
+    if getattr(inner, "_knows_qa", False):
+        return
+
+    def build(name, data_args, training_args, tokenizer):
+        ds = DATASETS_LEGACY[name]
+        if ds.dataset_type != "vlnce_qa":
+            return inner(name, data_args=data_args, training_args=training_args, tokenizer=tokenizer)
+        return make_qa_dataset()(tokenizer=tokenizer, data_path=ds.data_path, image_folder=ds.image_path,
+                                 data_args=data_args, training_args=training_args)
+
+    build._knows_qa = True
+    builder.build_dataset_legacy = build
 
 
 def missing_frames(mix: Path, deictic_set: str = "deictic") -> list[str]:
     missing = []
-    for path, folder in ((mix / deictic_set / "train.json", mix / deictic_set / "frames"),
-                         (mix / "rxr_replay.json", mix / "rxr")):
+    sets = [(mix / deictic_set / "train.json", mix / deictic_set / "frames"), (mix / "rxr_replay.json", mix / "rxr")]
+    if (mix / DPQA / "train.json").exists():
+        sets.append((mix / DPQA / "train.json", mix / DPQA / "frames"))
+    for path, folder in sets:
         for r in json.loads(path.read_text()):
             missing += [f for f in r["frames"] if not (folder / f).exists()]
     return missing
@@ -208,11 +304,13 @@ def check_attention() -> str:
     return f"ok (max error {worst:.1e})"
 
 
-def check(mix: Path, model: str, out_dir: Path, rxr_records: int, seed: int, deictic_set: str = "deictic"):
+def check(mix: Path, model: str, out_dir: Path, rxr_records: int, seed: int, dp_qa_records: int = 2000,
+          deictic_set: str = "deictic"):
     print("GPUs:", [f"{i}: {torch.cuda.get_device_name(i)} cc{torch.cuda.get_device_capability(i)}"
                     for i in range(torch.cuda.device_count())] or "none")
     print("attention:", use_sdpa_if_needed("auto"), "| swap check:", check_attention())
-    counts = register(mix, out_dir, rxr_records, seed, deictic_set)
+    counts = register(mix, out_dir, rxr_records, seed, dp_qa_records, deictic_set)
+    patch_dataset_builder()
     print("records:", counts)
     missing = missing_frames(mix, deictic_set)
     print(f"missing frames: {len(missing)}", missing[:5])
@@ -230,17 +328,21 @@ def check(mix: Path, model: str, out_dir: Path, rxr_records: int, seed: int, dei
         padding_side="right", use_fast=False, legacy=False)
     tokenizer.pad_token = tokenizer.unk_token
     conv.default_conversation = conv.conv_templates["llama_3"]
-    data_args = DataArguments(data_mixture=f"{DEICTIC}+{RXR}", num_video_frames=8, image_aspect_ratio="resize",
+    names = [DEICTIC, RXR] + ([DPQA] if DPQA in counts else [])
+    data_args = DataArguments(data_mixture="+".join(names), num_video_frames=8, image_aspect_ratio="resize",
                               is_multimodal=True, lazy_preprocess=True)
     data_args.image_processor = transformers.SiglipImageProcessor.from_pretrained(os.path.join(model, "vision_tower"))
     data_args.mm_use_im_start_end = False
     train_args = TrainingArguments(output_dir=str(out_dir), model_max_length=4096)
     ds = build_dataset(data_args.data_mixture, data_args, train_args, tokenizer)
-    for name, d in zip((DEICTIC, RXR), ds.datasets):
+    for name, d in zip(names, ds.datasets):
         item = d[0]
         answer = tokenizer.decode(item["input_ids"][item["labels"] >= 0])
         print(f"{name}: {len(d)} samples; sample 0: {len(item['input_ids'])} tokens, images "
               f"{tuple(item['image'].shape)}, trained on {answer!r}")
+        if name == DPQA:
+            ids = item["input_ids"][(item["labels"] < 0) & (item["input_ids"] >= 0)]  # image tokens are < 0
+            print(f"{name} prompt (images dropped): {tokenizer.decode(ids)!r}")
     if missing:
         raise SystemExit("frames missing: copy navila_mix again")
 
@@ -254,6 +356,8 @@ def main():
     ap.add_argument("--rxr-seed", type=int, default=0)
     ap.add_argument("--deictic-set", default="deictic",
                     help="folder in --mix to train on as `deictic` (e.g. deictic_give_ray, docs/injection_study.md)")
+    ap.add_argument("--dp-qa-records", type=int, default=2000,
+                    help="DP QA records per epoch, whole samples with their mirror (only used if the mixture names dp_qa)")
     ap.add_argument("--attention", choices=("auto", "flash", "sdpa"), default="auto")
     ap.add_argument("--check", action="store_true", help="check data and attention swap, then exit")
     ours, navila_args = ap.parse_known_args()
@@ -264,14 +368,15 @@ def main():
     out_dir = Path(navila_arg("--output_dir", "runs/check-lora"))
     if ours.check:
         check(ours.mix.resolve(), navila_arg("--model_name_or_path"), out_dir, ours.rxr_records, ours.rxr_seed,
-              ours.deictic_set)
+              ours.dp_qa_records, ours.deictic_set)
         return
     if "lora" not in out_dir.name.lower():
         sys.exit(f"--output_dir {out_dir}: the name must contain 'lora' (NaVILA loads adapters only from such paths)")
 
     mode = use_sdpa_if_needed(ours.attention)
     patch_4bit_loading()
-    counts = register(ours.mix.resolve(), out_dir, ours.rxr_records, ours.rxr_seed, ours.deictic_set)
+    counts = register(ours.mix.resolve(), out_dir, ours.rxr_records, ours.rxr_seed, ours.dp_qa_records, ours.deictic_set)
+    patch_dataset_builder()
     if int(os.environ.get("RANK", "0")) == 0:
         print(f"[navila_lora] attention {mode}; records {counts}; mixture {navila_arg('--data_mixture')}", flush=True)
 

@@ -25,6 +25,7 @@ SEED=${SEED:-0}                      # NaVILA's trainer seed (LoRA init, data or
 
 DEICTIC_REPEAT=${DEICTIC_REPEAT:-2}  # our train records (666 with mirrored) seen this often per epoch
 RXR_RECORDS=${RXR_RECORDS:-2000}     # RxR replay records per epoch, whole trajectories (forgetting)
+DP_QA_RECORDS=${DP_QA_RECORDS:-0}    # DP turn-question records per epoch (navila_mix/dp_qa); 0 = leave out
 EPOCHS=${EPOCHS:-1}
 LR=${LR:-1e-4}
 LORA_R=${LORA_R:-16}
@@ -54,13 +55,15 @@ else
 fi
 mkdir -p "$OUT"
 NPROC=$(tr ',' '\n' <<<"$GPUS" | grep -c .)
-echo "run $OUT on GPUs $GPUS: $DEICTIC_SET x$DEICTIC_REPEAT + $RXR_RECORDS RxR, lr $LR, LoRA r$LORA_R, seed $SEED" \
+MIX_EXTRA=""
+[ "$DP_QA_RECORDS" -gt 0 ] && MIX_EXTRA="+dp_qa"
+echo "run $OUT on GPUs $GPUS: $DEICTIC_SET x$DEICTIC_REPEAT + $RXR_RECORDS RxR + $DP_QA_RECORDS DP QA, lr $LR, LoRA r$LORA_R, seed $SEED" \
     | tee -a "$OUT/train.log"
 
 torchrun --nproc_per_node="$NPROC" --master_port="$PORT" "$REPO/training/navila_lora.py" \
-    --mix "$MIX" --rxr-records "$RXR_RECORDS" --deictic-set "$DEICTIC_SET" \
+    --mix "$MIX" --rxr-records "$RXR_RECORDS" --dp-qa-records "$DP_QA_RECORDS" --deictic-set "$DEICTIC_SET" \
     --model_name_or_path "$MODEL_DIR" --version llama_3 --seed "$SEED" \
-    --data_mixture "deictic*$DEICTIC_REPEAT+rxr_replay" \
+    --data_mixture "deictic*$DEICTIC_REPEAT+rxr_replay$MIX_EXTRA" \
     --vision_tower "$MODEL_DIR/vision_tower" --mm_vision_select_feature cls_patch \
     --mm_projector mlp_downsample --mm_vision_select_layer -2 \
     --mm_use_im_start_end False --mm_use_im_patch_token False \
