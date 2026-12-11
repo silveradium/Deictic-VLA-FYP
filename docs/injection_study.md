@@ -7,8 +7,8 @@ the model changes. Branch `exp/injection-study`, built on `data/deictic-finetune
 
 Status (2026-12-07): data side (`data_pipeline/injection/`), training and evaluation over the methods
 (`training/jobs/injection.sh`, `training/injection_report.py`) and the annotation sheets are written.
-Checked on an 8-episode sample of S1-R1 and in a dry run with the GPU jobs stubbed; not yet run on
-aberdeen. RGB-D waits for depth: the recorder and the export do not write it yet (see RGB-D).
+Run on aberdeen with S1-R1, seed 0, 2026-12-10: see Results. The 23-episode eval set does not
+separate the methods. RGB-D waits for depth: the recorder and the export do not write it yet (see RGB-D).
 
 What the sample showed (MediaPipe "full" models; the workstation runs "heavy"):
 
@@ -181,6 +181,53 @@ out, since the seeds are there to separate the methods that compete with each ot
 
 Rough cost on aberdeen with S1-R1: 7 trainings x 1.5 h + 2 seed-1 trainings, about 14 h; evaluation
 (7 base runs of 92 records, 9 adapters x 92 x 2 + 300 RxR) about 5-6 h.
+
+## Results (S1-R1, seed 0)
+
+Run on aberdeen 2026-12-08 to 2026-12-10: 7 methods trained (seed 0), then `make injection-eval` and
+`make injection-report` (full report: `../runs/inj-report/report.md`). Evaluation ran in 4-bit
+(`EVAL_EXTRA="--precision 4bit"`, adapter applied unmerged) because no card had ~20 GB free. RGB-D
+(method 4) and seed 1 were not run.
+
+| method | base, first dir | adapter, first dir | angle err | action type, all | first dir, pointing frames dropped | RxR action type |
+|---|---|---|---|---|---|---|
+| raw | 8.7 | 95.7 [87-100] | 2.7 | 80.4 | 82.6 | 76.7 |
+| give_ray | 8.7 | 95.7 [87-100] | 2.7 | 82.6 | 65.2 | 76.3 |
+| eye_tip_2d | 8.7 | 95.7 [87-100] | 3.4 | 80.4 | 52.2 | 76.0 |
+| highlight | 4.3 | 95.7 [87-100] | 4.1 | 81.5 | 47.8 | 76.3 |
+| text_est | 4.3 | 95.7 [87-100] | 3.4 | 78.3 | 91.3 | 75.7 |
+| text_oracle (oracle) | 4.3 | 95.7 [87-100] | 2.0 | 79.3 | 95.7 | 76.0 |
+| text_oracle_odom (oracle) | 4.3 | 100.0 [100-100] | 0.0 | 84.8 | 95.7 | 76.7 |
+
+Percent of 23 eval episodes (one episode = 4.3 points); 95% bootstrap interval in brackets; angle
+error in degrees. RxR action type of the base model: 72.3 (300 records).
+
+What it shows:
+
+- Fine-tuning works: zero-shot the base model turns the right way on 4-9% of first decisions, every
+  adapter on 96-100%.
+- The methods cannot be ranked on this set. Every non-oracle adapter gets the same 22 of 23 first
+  decisions right; the one miss for all of them is `S1-R1_ep_001`, the only "straight" episode
+  (they turn right 15 degrees; only `text_oracle_odom` goes forward). Every pairwise McNemar test
+  has p = 1.00.
+- The task is mostly solvable without the gesture. With the pointing frames dropped, raw still gets
+  82.6%: the adapter largely reads the direction from the scene or route, not the arm. The drawn
+  overlays lose the most (highlight 47.8, eye_tip_2d 52.2, give_ray 65.2), so those adapters lean
+  on the pointing frames more.
+- The dropped-frames column is not a gesture test for the text methods: the bearing sentence stays
+  in the prompt, so their 91-96% says nothing about the frames. Use `noperson` / `blind`
+  (`training/eval_navila.py`) for a like-for-like check.
+- The frame at go is kept when the pointing frames are dropped, and it can still show the arm held
+  out, so even for the visual methods that column overstates how little the gesture is needed.
+- No forgetting: on RxR every adapter scores 75.7-76.7% action type against 72.3% for the base model.
+- The set is easy in a specific way: 19 of 23 targets are out of frame, and on those all adapters are
+  100%. Only 4 targets are in frame, and the 75% there is the same miss (`ep_001` is one of them):
+  too few to say anything.
+
+The report picks `give_ray` and `raw` for seed 1, but that is a tie-break among five methods tied at
+95.7%, not a ranking. Before spending GPU time on seeds, the comparison needs a harder or larger eval
+set (more in-frame targets, straight-ahead targets, the new sessions) and a gesture-removed variant
+that applies to every method.
 
 ## Open
 

@@ -1,0 +1,11 @@
+[augment] MediaPipe tasks:pose_landmarker_heavy.task+hand_landmarker.task on 213 episodes
+[augment] raw: {}
+[augment] give_ray: {'frames: forearm': 365, 'episodes drawn': 207, 'frames: hand': 297, 'episodes': 213}
+[augment] eye_tip_2d: {'frames: eye_tip': 662, 'episodes drawn': 207, 'episodes': 213}
+[augment] highlight: {'frames: box': 662, 'episodes drawn': 207, 'episodes': 213}
+[augment] text_est: {'train': {'records with a sentence': 734, 'records unchanged': 28}, 'eval': {'records with a sentence': 85, 'records unchanged': 7}}
+[augment] text_oracle: {'train': {'records with a sentence': 762}, 'eval': {'records with a sentence': 92}}
+[augment] text_oracle_odom: {'train': {'records with a sentence': 762}, 'eval': {'records with a sentence': 92}}
+[augment] eye_tip_rgbd: no depth/ in /home/agra/deictic/Diectic-VLA-FYP/data/navila_mix/deictic, skipped
+[augment] episodes: {'episodes': 213, 'pointing': 207, 'no person in any pointing frame': 0, 'est vs oracle bearing, median abs error deg': 14.0, 'est vs oracle, share within 30 deg': 0.768, 'hand search': {'ok': 297, 'hand far from the pose wrist': 244, 'no hand detected': 60, 'finger disagrees with the forearm': 44, 'finger too short': 17}}
+[augment] /home/agra/deictic/Diectic-VLA-FYP/data/navila_mix/injection_sheet.jpg
