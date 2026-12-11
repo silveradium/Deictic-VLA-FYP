@@ -163,8 +163,10 @@ workstation   make injection-models                    once: MediaPipe heavy pos
               navila_mix/annotate_<session>.html and commit it
 laptop        injection_mix.tar -> aberdeen, untar into data/navila_mix; git pull there
 aberdeen      make injection-check                     sets comparable, RxR English (no GPU)
+              python training/mask_person.py           deictic/frames_noperson, for the gesture-removed eval
               make injection-train                     7 methods, seed 0
-              make injection-eval                      base zero-shot per method, each adapter on its own input
+              make injection-eval                      base zero-shot per method, each adapter on its own input,
+                                                       gesture removed and blind
               make injection-report                    ../runs/inj-report/report.md + top2.txt
               SEEDS=1 METHODS="$(cat ../runs/inj-report/top2.txt)" make injection-train
               SEEDS="0 1" make injection-eval && make injection-report
@@ -173,7 +175,10 @@ aberdeen      make injection-check                     sets comparable, RxR Engl
 ```
 
 New sessions: a fresh export changes the records, so start a new set of runs with `PREFIX=inj2` (all
-the commands above take it) rather than mixing runs trained on different data. Finished runs and
+the commands above take it) rather than mixing runs trained on different data. `EVAL_SESSIONS="S3-R1"`
+on `make injection-data` holds those sessions out whole as eval (a room the model has not seen);
+without it eval is a random share of every session, good for spotting errors but not for the paper.
+Re-run `mask_person.py` after every new export. Finished runs and
 saved answers are skipped, so an interrupted step is simply started again.
 
 Top two for the second seed: best adapter first-decision direction (then angle error), oracles left
@@ -187,20 +192,25 @@ Rough cost on aberdeen with S1-R1: 7 trainings x 1.5 h + 2 seed-1 trainings, abo
 Run on aberdeen 2026-12-08 to 2026-12-10: 7 methods trained (seed 0), then `make injection-eval` and
 `make injection-report` (full report: `../runs/inj-report/report.md`). Evaluation ran in 4-bit
 (`EVAL_EXTRA="--precision 4bit"`, adapter applied unmerged) because no card had ~20 GB free. RGB-D
-(method 4) and seed 1 were not run.
+(method 4) and seed 1 were not run. On 2026-12-11 the gesture-removed and blind variants were added
+on the same adapters (Next steps, 2), also in 4-bit, after `training/mask_person.py` (every eval frame
+had a person found and masked).
 
-| method | base, first dir | adapter, first dir | angle err | action type, all | first dir, pointing frames dropped | RxR action type |
-|---|---|---|---|---|---|---|
-| raw | 8.7 | 95.7 [87-100] | 2.7 | 80.4 | 82.6 | 76.7 |
-| give_ray | 8.7 | 95.7 [87-100] | 2.7 | 82.6 | 65.2 | 76.3 |
-| eye_tip_2d | 8.7 | 95.7 [87-100] | 3.4 | 80.4 | 52.2 | 76.0 |
-| highlight | 4.3 | 95.7 [87-100] | 4.1 | 81.5 | 47.8 | 76.3 |
-| text_est | 4.3 | 95.7 [87-100] | 3.4 | 78.3 | 91.3 | 75.7 |
-| text_oracle (oracle) | 4.3 | 95.7 [87-100] | 2.0 | 79.3 | 95.7 | 76.0 |
-| text_oracle_odom (oracle) | 4.3 | 100.0 [100-100] | 0.0 | 84.8 | 95.7 | 76.7 |
+| method | base, first dir | adapter, first dir | angle err | action type, all | first dir, pointing frames dropped | first dir, gesture removed | first dir, blind | RxR action type |
+|---|---|---|---|---|---|---|---|---|
+| raw | 8.7 | 95.7 [87-100] | 2.7 | 80.4 | 82.6 | 60.9 | 13.0 | 76.7 |
+| give_ray | 8.7 | 95.7 [87-100] | 2.7 | 82.6 | 65.2 | 56.5 | 8.7 | 76.3 |
+| eye_tip_2d | 8.7 | 95.7 [87-100] | 3.4 | 80.4 | 52.2 | 56.5 | 4.3 | 76.0 |
+| highlight | 4.3 | 95.7 [87-100] | 4.1 | 81.5 | 47.8 | 65.2 | 13.0 | 76.3 |
+| text_est | 4.3 | 95.7 [87-100] | 3.4 | 78.3 | 91.3 | 52.2 | 21.7 | 75.7 |
+| text_oracle (oracle) | 4.3 | 95.7 [87-100] | 2.0 | 79.3 | 95.7 | 60.9 | 26.1 | 76.0 |
+| text_oracle_odom (oracle) | 4.3 | 100.0 [100-100] | 0.0 | 84.8 | 95.7 | 60.9 | 91.3 | 76.7 |
 
 Percent of 23 eval episodes (one episode = 4.3 points); 95% bootstrap interval in brackets; angle
-error in degrees. RxR action type of the base model: 72.3 (300 records).
+error in degrees. RxR action type of the base model: 72.3 (300 records). Gesture removed: the raw
+frames with the person under a symmetric grey box and the original instruction, the same input for
+every method. Blind: every frame grey, each method's own instruction. The base model with the
+gesture removed: 17.4 [4-35] (it answers forward on 19 of 23).
 
 What it shows:
 
@@ -210,24 +220,75 @@ What it shows:
   decisions right; the one miss for all of them is `S1-R1_ep_001`, the only "straight" episode
   (they turn right 15 degrees; only `text_oracle_odom` goes forward). Every pairwise McNemar test
   has p = 1.00.
-- The task is mostly solvable without the gesture. With the pointing frames dropped, raw still gets
-  82.6%: the adapter largely reads the direction from the scene or route, not the arm. The drawn
-  overlays lose the most (highlight 47.8, eye_tip_2d 52.2, give_ray 65.2), so those adapters lean
-  on the pointing frames more.
-- The dropped-frames column is not a gesture test for the text methods: the bearing sentence stays
-  in the prompt, so their 91-96% says nothing about the frames. Use `noperson` / `blind`
-  (`training/eval_navila.py`) for a like-for-like check.
-- The frame at go is kept when the pointing frames are dropped, and it can still show the arm held
-  out, so even for the visual methods that column overstates how little the gesture is needed.
+- The adapters do use the gesture; the suspected shortcut is not there. With the gesture removed,
+  every adapter falls from 96-100% to 52-65%, and raw to 60.9%, well under the 80% that would have
+  confirmed a shortcut.
+- 52-65% is about chance. The eval's first turns are 13 right, 9 left, 1 straight, so always
+  answering right would score 56.5%. With no gesture every adapter answers left on 16-20 of 23.
+  They get about 14 right where answers unrelated to the episode would get about 9.5: a small
+  remainder, perhaps where the person stands or the 27 frames where the arm reached past the grey
+  box. 23 episodes are too few to tell.
+- The pointing-frames-dropped column overstated how little the gesture is needed. raw's 82.6% there
+  came from the frame at go, which is kept and still shows the arm held out. For the text methods
+  that column kept the bearing sentence, so their 91-96% said nothing about the frames.
+- Blind says little about the visual methods: on grey frames they answer forward (16-23 of 23), so
+  the frames are simply out of what they saw in training. Among the text methods, `text_oracle_odom`
+  still gets 91.3% from its sentence alone, because it states the exact turn; `text_est` and
+  `text_oracle` get 22-26%, so their sentence helps only together with real frames.
 - No forgetting: on RxR every adapter scores 75.7-76.7% action type against 72.3% for the base model.
 - The set is easy in a specific way: 19 of 23 targets are out of frame, and on those all adapters are
   100%. Only 4 targets are in frame, and the 75% there is the same miss (`ep_001` is one of them):
   too few to say anything.
 
 The report picks `give_ray` and `raw` for seed 1, but that is a tie-break among five methods tied at
-95.7%, not a ranking. Before spending GPU time on seeds, the comparison needs a harder or larger eval
-set (more in-frame targets, straight-ahead targets, the new sessions) and a gesture-removed variant
-that applies to every method.
+95.7%, not a ranking. The gesture-removed column does not separate them either: its spread is 1-3
+episodes. Before spending GPU time on seeds, the comparison needs a harder or larger eval set (more
+in-frame targets, straight-ahead targets, the new sessions).
+
+## Next steps, in order
+
+1. **Hold seed 1 and RGB-D.** A second seed only breaks a tie between five methods that score exactly
+   the same.
+2. **Test the shortcut on the existing runs.** Done 2026-12-11: no shortcut, see Results. With the
+   gesture removed raw gets 60.9%, about chance. What it took:
+   - Re-run `training/mask_person.py` first: 15 eval frames had no masked copy (the eval refuses to
+     start until every frame has one).
+   - Then `make injection-eval` (with `EVAL_EXTRA="--precision 4bit"`, as the first run) and
+     `make injection-report`. Answers already on disk are reused, so only the new variants run:
+     `adapter-nogesture` and `adapter-blind` per adapter, `base-nogesture` once.
+   - `nogesture` removes the gesture the same way for every method: the masked raw frames
+     (`deictic/frames_noperson`) plus the original instruction, so the text methods lose their
+     sentence too. `noperson` is not enough: it reads each method's own frames, where the drawn rays
+     run past the grey box and the gesture still shows. `blind` (grey frames, the method's own
+     instruction) runs as well.
+   - The test: if `raw` had stayed above about 80% with no person visible, the shortcut would have
+     been confirmed.
+3. **Fix the next two sessions before they're recorded.** The most time-critical step.
+   - **Counterbalance.** From one robot start position and one spot for the person, point at at least
+     4 targets: left and right, in frame and out of frame, near and far. Do that for several starts
+     and shuffle the order. Then the background and where the person stands give nothing away, and
+     only the arm does.
+   - **Use "go there" for the core trials.** Name the object only when it's the only one of its kind.
+     Keep the C4 identical-objects shots.
+   - **Add more in-frame and near-straight targets.** S1-R1 had 4 in-frame targets and 1 straight
+     one; those are where the methods should differ.
+   - **Plan the eval size.** Telling apart methods that differ by about 10 points needs roughly 100
+     hard eval episodes.
+   - **Decide on depth now.** The recorder still has no depth topic in `roxy.yaml`. Either add it
+     before these sessions, or drop the RGB-D arm.
+4. **Hold out a whole location for eval.** Done: `EVAL_SESSIONS=` on `make injection-data`
+   (`--eval-sessions` on the export) holds out whole sessions. Results from the random split are only
+   good for spotting errors, not for the paper.
+5. **Re-run the study on the new data** as `PREFIX=inj2`; the gesture-removed column is now in the
+   report. Then seed 1 for the top two, and RGB-D if depth was recorded.
+6. **Look at text_est's errors on the full set.** On the full set the error is a median 14 degrees
+   (77% within 30), against 1.5 on the sample. Failures seen so far:
+   - the sign flips near straight ahead (`ep_001`, `ep_002`);
+   - arms raised toward the camera aren't detected as pointing (`ep_047` gets no sentence).
+
+   Worth a look once the eval can measure it; before that, a fix wouldn't show up in the scores.
+7. **Clean up the repo.** `injection_study/` held the git bundle, a sample sheet and an old copy of
+   the spec; only `workstation_run/` is kept.
 
 ## Open
 
@@ -236,5 +297,5 @@ that applies to every method.
 - Depth: the recorder's topic list, then the export writing `deictic_depth/depth/<uid>/NNNN.png`
   (uint16 mm, aligned to colour, cropped and resized like the frames, mirrored for _flip). The
   augmentation already reads that layout.
-- The eval split is random episodes of the same rooms. A held-out location (the plan's test room)
-  needs the export to split by session; not done.
+- The S1-R1 eval split is random episodes of the same room. New data should hold out a session
+  (`EVAL_SESSIONS=`).

@@ -20,6 +20,11 @@ Variants pair a model with a dataset and a treatment of the pointing frames:
   base-noperson, adapter-noperson every frame with the person under a grey box symmetric about their
                                  body (training/mask_person.py): the gesture is gone, where they stand is not
   base-blind, adapter-blind      every frame plain grey: what the instruction text alone gives
+  base-nogesture, adapter-nogesture
+                                 the gesture removed the same way for every method: the raw set's masked
+                                 frames (deictic/frames_noperson) and its original instruction, whatever
+                                 --deictic-set is. noperson reads the set's own frames, where a drawn ray
+                                 runs past the grey box and a text method keeps its bearing sentence
   base-dpqa, adapter-dpqa        dp_qa/eval.json, DeePoint QA on held-out takes, asked with the QA prompt
                                  the adapter was trained with (navila_lora.QA_PROMPT)
   base-rxr, adapter-rxr          rxr_eval.json, whole RxR trajectories the base model was trained on:
@@ -60,6 +65,8 @@ VARIANTS = {
     "adapter-noperson": ("adapter", "deictic", "noperson"),
     "base-blind": ("base", "deictic", "blind"),
     "adapter-blind": ("adapter", "deictic", "blind"),
+    "base-nogesture": ("base", "raw", "noperson"),
+    "adapter-nogesture": ("adapter", "raw", "noperson"),
     "base-rxr": ("base", "rxr", None),
     "adapter-rxr": ("adapter", "rxr", None),
     "base-dpqa": ("base", "dpqa", None),
@@ -141,6 +148,8 @@ def load_records(mix: Path, dataset: str, limit: int | None, deictic_set: str = 
         records, folder = json.loads((mix / "rxr_eval.json").read_text()), mix / "rxr"
     elif dataset == "dpqa":
         records, folder = json.loads((mix / "dp_qa" / "eval.json").read_text()), mix / "dp_qa" / "frames"
+    elif dataset == "raw":  # the recorded frames and instruction, whichever set the adapter trained on
+        records, folder = json.loads((mix / "deictic" / "eval.json").read_text()), mix / "deictic" / "frames"
     else:
         records, folder = json.loads((mix / deictic_set / "eval.json").read_text()), mix / deictic_set / "frames"
     if limit:
@@ -380,12 +389,13 @@ def markdown(report: dict) -> str:
     lines += [f"Run `{report['adapter']}` on `{report.get('deictic set', 'deictic')}`, {report['precision']}, "
               f"greedy decoding, attention `{report['attention']}`.", ""]
 
-    deictic = [v for v in report["variants"] if VARIANTS[v][1] == "deictic"]
+    deictic = [v for v in report["variants"] if VARIANTS[v][1] in ("deictic", "raw")]
     labels = [LABEL.get(v, v) for v in deictic]
     if deictic:
         lines += ["Treatments: `last-frame` keeps only the frame at go (the arm is still out in it); "
                   "`noperson` covers the person with a symmetric grey box in every frame; `blind` makes "
-                  "every frame grey.", ""]
+                  "every frame grey; `nogesture` is noperson on the raw frames with the original "
+                  "instruction, the same input for every method.", ""]
         lines += ["## First decision of each episode", "",
                   "The one that matters: where the robot turns when it has only seen the pointing.", "",
                   "| | " + " | ".join(labels) + " |", "|---|" + "---|" * len(deictic)]
@@ -524,6 +534,17 @@ def main():
     import quick_infer
     from navila_go2.common.mid_level import parse_navila_output
 
+    for v in variants:  # a masked copy for every frame, before any model is loaded
+        _, dataset, treatment = VARIANTS[v]
+        if treatment != "noperson":
+            continue
+        root = args.mix / ("deictic" if dataset == "raw" else args.deictic_set)
+        recs = json.loads((root / "eval.json").read_text())
+        missing = sorted({f for r in recs for f in r["frames"] if not (root / "frames_noperson" / f).exists()})
+        if missing:
+            sys.exit(f"{v}: {len(missing)} frames have no masked copy in {root}/frames_noperson "
+                     f"(e.g. {missing[0]}): run training/mask_person.py first")
+
     attention = use_sdpa_if_needed(args.attention)
     num_frames = json.loads((args.model / "config.json").read_text()).get("num_video_frames", 8)
     points = pointing_frames(args.mix, args.deictic_set)
@@ -558,7 +579,7 @@ def main():
             if dataset == "dpqa" and args.dpqa_records:
                 records = records[: args.dpqa_records]
             preds = answer_all(quick_infer, (tokenizer, model, image_processor), records, folder,
-                               points if dataset == "deictic" else {}, treatment, num_frames, qa=dataset == "dpqa")
+                               points if dataset in ("deictic", "raw") else {}, treatment, num_frames, qa=dataset == "dpqa")
             (out_dir / f"predictions_{v}.json").write_text(json.dumps(
                 {"variant": v, "model": which, "dataset": dataset, "deictic set": args.deictic_set,
                  "treatment": treatment,

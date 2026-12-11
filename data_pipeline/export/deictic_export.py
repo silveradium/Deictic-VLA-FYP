@@ -35,7 +35,10 @@ NaVILA repeats each stop 3x (R2R) or 5x (RxR), but its trajectories are 25-40 st
 few steps, so the same repeat would make stop several times more frequent than NaVILA ever saw.
 
 The eval split is random, drawn separately within each group of first turn (left / right / straight)
-x size (under / over 45 degrees), so the held-out episodes have their share of each.
+x size (under / over 45 degrees), so the held-out episodes have their share of each. That eval is the
+same rooms as training: good for spotting errors, not for the paper. --eval-sessions S4-R2 instead
+holds out whole sessions (a room the model has not seen): every usable episode of those sessions is
+eval and nothing else is, and --eval-fraction is ignored.
 
 Each train episode is also written mirrored (uid suffix _flip): frames flipped left-right, turn left and
 turn right swapped, "left" / "right" swapped in the instruction. A mirrored episode is a valid one: the
@@ -181,6 +184,7 @@ class Plan:
     first_turn_deg: float = 0.0                   # leading turn, + left / - right
     problems: list = field(default_factory=list)
     flipped: bool = False                         # frames written mirrored left-right
+    session: str = ""                             # the session folder, for --eval-sessions
 
     @property
     def has_stop(self) -> bool:
@@ -188,7 +192,7 @@ class Plan:
 
 
 def plan_episode(ep_dir: Path, uid: str, params: dict, video_stop: bool = True) -> Plan:
-    plan = Plan(uid)
+    plan = Plan(uid, session=ep_dir.parent.name)
     meta = json.loads((ep_dir / "episode.json").read_text()) if (ep_dir / "episode.json").exists() else {}
     plan.instruction = " ".join((meta.get("instruction") or "").split())
     if not meta:
@@ -346,9 +350,18 @@ def split_by_turn(plans: list[Plan], eval_fraction: float, seed: int) -> dict[st
     return splits
 
 
+def split_by_session(plans: list[Plan], eval_sessions: list[str]) -> dict[str, list[Plan]]:
+    """Whole sessions held out: the uid is <session>_<ep>, the session its folder name."""
+    held = set(eval_sessions)
+    splits = {"eval": [], "train": []}
+    for p in sorted(plans, key=lambda p: p.uid):
+        splits["eval" if p.session in held else "train"].append(p)
+    return splits
+
+
 def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: float,
                     eval_fraction: float = 0.2, seed: int = 0, strict: bool = True, flip: bool = True,
-                    video_stop: bool = True) -> dict:
+                    video_stop: bool = True, eval_sessions: list[str] | None = None) -> dict:
     """Episodes -> out_dir/{train,eval}.json + out_dir/frames/<uid>/NNNN.jpg (overwritten; frames of
     episodes left out since an earlier run stay on disk, unreferenced).
 
@@ -356,10 +369,17 @@ def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: flo
     otherwise only those that can't be converted at all. Eval episodes get no stop repeats.
     flip: add each train episode mirrored as well (after the split, so eval stays unseen).
     video_stop: when the odometry ends before the stop, take the stop from the camera (plan_episode).
+    eval_sessions: hold out these sessions whole instead of a random share (eval_fraction unused).
     """
     plans = [plan_episode(d, f"{d.parent.name}_{d.name}", params, video_stop) for d in ep_dirs]
     usable = [p for p in plans if p.actions and p.history and (not strict or not p.problems)]
-    splits = split_by_turn(usable, eval_fraction, seed)
+    if eval_sessions:
+        unknown = set(eval_sessions) - {p.session for p in plans}
+        if unknown:
+            raise ValueError(f"--eval-sessions {', '.join(sorted(unknown))}: not among the sessions exported")
+        splits = split_by_session(usable, eval_sessions)
+    else:
+        splits = split_by_turn(usable, eval_fraction, seed)
     split_of = {p.uid: s for s, ps in splits.items() for p in ps}
     if flip:
         splits["train"] = splits["train"] + [mirrored(p) for p in splits["train"]]
@@ -385,7 +405,8 @@ def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: flo
     return {
         "episodes found": len(plans), "used": len(usable), "stop repeat (train)": repeat,
         "mirrored train episodes": flip,
-        "target stop share": target_stop_share, "eval fraction": eval_fraction, "seed": seed,
+        "target stop share": target_stop_share, "eval fraction": None if eval_sessions else eval_fraction,
+        "seed": seed, "eval sessions": eval_sessions or None,
         "inference settings": params, **counts,
         "per episode": [{"uid": p.uid, "split": split_of.get(p.uid, "left out"), "instruction": p.instruction,
                          **instruction_tags(p.instruction), "turn group": turn_group(p) if p.actions else "",
@@ -411,6 +432,8 @@ def main():
     ap.add_argument("sessions", nargs="+", type=Path, help="session folders, each with ep_*/ episode folders")
     ap.add_argument("--out", type=Path, default=mix_dir / "deictic", help="default: DATA_DIR/navila_mix/deictic")
     ap.add_argument("--eval-fraction", type=float, default=0.2)
+    ap.add_argument("--eval-sessions", default="",
+                    help="hold out these sessions whole (folder names, space- or comma-separated) as eval")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--stop-share", type=float, default=None,
                     help="share of stop records; default: the RxR replay set's (navila_mix/rxr_report.json), else 0.08")
@@ -433,7 +456,7 @@ def main():
     params = load_params()
     print(f"{len(eps)} episodes, inference settings {params}, stop share {share:.3f}", flush=True)
     rep = export_episodes(eps, args.out, params, share, args.eval_fraction, args.seed, not args.no_strict,
-                          not args.no_flip, not args.no_video_stop)
+                          not args.no_flip, not args.no_video_stop, args.eval_sessions.replace(",", " ").split())
     (args.out / "export_report.json").write_text(json.dumps(rep, indent=1))
 
     left_out = Counter()

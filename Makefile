@@ -143,13 +143,15 @@ injection-annotate: ## Annotation sheets data/annotations/<session>.csv + navila
 		--shot-list docs/deictic_collection_plan.xlsx $(ARGS)
 
 # Workstation, everything the study trains on, from a list of sessions. Add sessions and run it again.
-#   make injection-data SESSIONS="S1-R1 S2-R1 S3-R1" DEPTH_SESSIONS="S2-R1 S3-R1"
+#   make injection-data SESSIONS="S1-R1 S2-R1 S3-R1" DEPTH_SESSIONS="S2-R1 S3-R1" [EVAL_SESSIONS="S3-R1"]
+# EVAL_SESSIONS holds those sessions out whole as eval (an unseen room); without it eval is a random share.
 MIX_DIR = $(DATA_DIR)/navila_mix
 injection-data: ## Export SESSIONS, English RxR, every method (+ RGB-D sets from DEPTH_SESSIONS), sheets, tar
 	@test -n "$(SESSIONS)" || { echo 'usage: make injection-data SESSIONS="S1-R1 S2-R1" [DEPTH_SESSIONS="S2-R1"]'; exit 1; }
 	@dirs=""; for s in $(SESSIONS); do d=$$(ls -d $(DATA_DIR)/sessions/$$s $(DATA_DIR)/$$s 2>/dev/null | head -1); \
 		test -n "$$d" || { echo "no session $$s"; exit 1; }; dirs="$$dirs $$d"; done; \
-	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$dirs
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$dirs \
+		$(if $(strip $(EVAL_SESSIONS)),--eval-sessions "$(EVAL_SESSIONS)")
 	@PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -c "import json,sys; r=json.load(open('$(MIX_DIR)/rxr_report.json')); \
 		sys.exit(r.get('languages kept') != ['en'])" 2>/dev/null || $(MAKE) rxr-replay
 	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.augment --sheet 10

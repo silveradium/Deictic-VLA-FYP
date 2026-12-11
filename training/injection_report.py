@@ -10,8 +10,8 @@ The report reads what training/jobs/injection.sh eval wrote (each eval folder's 
 "rows" hold every scored answer) and needs neither the model nor NaVILA:
 
 - the main table: per method, the base model zero-shot on the method's input and the method's adapter
-  on its own input (first decision, every record, pointing frames dropped, RxR), with 95% bootstrap
-  intervals over episodes;
+  on its own input (first decision, every record, pointing frames dropped, gesture removed, blind, RxR),
+  with 95% bootstrap intervals over episodes;
 - pairwise McNemar tests on the first decision's direction (adapters, seed 0);
 - the first decision broken down by data/annotations/*.csv (in frame, distance band, candidates close
   together, target, gesture) and by the export's turn group;
@@ -122,7 +122,7 @@ def load_runs(runs: Path, prefix: str) -> tuple[dict, dict]:
         adapters[(r.get("deictic set", "deictic"), seed)] = r
     for rep in sorted((runs / f"{prefix}-base").glob("*/report.json")):
         r = json.loads(rep.read_text())
-        key = "rxr" if rep.parent.name == "rxr" else r.get("deictic set", "deictic")
+        key = rep.parent.name if rep.parent.name in ("rxr", "nogesture") else r.get("deictic set", "deictic")
         base[key] = r
     return adapters, base
 
@@ -151,6 +151,8 @@ def summary_row(reports: list[dict]) -> dict:
         "angle": avg(lambda r: a(r, "adapter", "angle error deg (both turns)")),
         "type all": avg(lambda r: a(r, "adapter", "action type accuracy", "all records")),
         "ablate dir": avg(lambda r: a(r, "adapter-ablate", "direction accuracy")),
+        "nogesture dir": avg(lambda r: a(r, "adapter-nogesture", "direction accuracy")),
+        "blind dir": avg(lambda r: a(r, "adapter-blind", "direction accuracy")),
         "rxr type": avg(lambda r: a(r, "adapter-rxr", "action type accuracy", "all records")),
     }
 
@@ -179,13 +181,14 @@ def build(runs: Path, prefix: str, mix: Path, ann_dir: Path) -> tuple[str, list[
         def ours(s: str, src=src) -> bool:  # deictic_depth_* sets belong to the RGB-D table only
             return s.startswith(src + "_") and (src != "deictic" or not s.startswith("deictic_depth_"))
 
-        sets = sorted({s for s, _ in adapters if ours(s)} | {s for s in base if s != "rxr" and ours(s)})
+        sets = sorted({s for s, _ in adapters if ours(s)} | {s for s in base if ours(s)})
         if not sets:
             continue
         L += [f"## {title}", "",
               "| method | base zero-shot, first dir | adapter first dir (seed 0) | seeds | adapter first dir, mean "
-              "| angle err deg | action type, all | first dir, pointing frames dropped | RxR action type |",
-              "|---|---|---|---|---|---|---|---|---|"]
+              "| angle err deg | action type, all | first dir, pointing frames dropped | first dir, gesture removed "
+              "| first dir, blind | RxR action type |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
         ranking = []
         for s in sets:
             m = name_of(s, src)
@@ -199,7 +202,8 @@ def build(runs: Path, prefix: str, mix: Path, ann_dir: Path) -> tuple[str, list[
             angle = "-" if row.get("angle") is None else "%.1f" % row["angle"]
             cells = [label, pct_ci([r["dir_ok"] for r in b.values()]), pct_ci([r["dir_ok"] for r in a0.values()]),
                      ",".join(map(str, seeds)) or "-", pct(row.get("first dir")), angle, pct(row.get("type all")),
-                     pct(row.get("ablate dir")), pct(row.get("rxr type"))]
+                     pct(row.get("ablate dir")), pct(row.get("nogesture dir")), pct(row.get("blind dir")),
+                     pct(row.get("rxr type"))]
             L.append("| " + " | ".join(cells) + " |")
         n_eps = max((len(first_decisions(adapters[(s, 0)], "adapter")) for s in sets if (s, 0) in adapters), default=0)
         if n_eps:
@@ -208,6 +212,15 @@ def build(runs: Path, prefix: str, mix: Path, ann_dir: Path) -> tuple[str, list[
         if "rxr" in base and src == "deictic":
             r = base["rxr"]["scores"]["base-rxr"]["all records"]
             L += ["", f"RxR action type, base model: {pct(r.get('action type accuracy'))} ({r.get('n')} records)."]
+        if src == "deictic":
+            L += ["", "Gesture removed: the raw frames with the person under a symmetric grey box "
+                      "(deictic/frames_noperson) and the original instruction, the same input for every method, so "
+                      "a text method loses its sentence too. Blind: every frame grey, each method's own instruction "
+                      "(a text method keeps its sentence). A method still well above chance with the gesture "
+                      "removed reads the direction from the room, not the arm."]
+            if "nogesture" in base:
+                b = first_decisions(base["nogesture"], "base-nogesture")
+                L += ["", f"Base model zero-shot, gesture removed: {pct_ci([r['dir_ok'] for r in b.values()])}."]
         L.append("")
 
         # pairwise tests, adapters seed 0

@@ -6,7 +6,8 @@
 #
 #   training/jobs/injection.sh check      the sets are comparable (same records, English RxR); no GPU
 #   training/jobs/injection.sh train      every method x seed -> $ROOT/runs/$PREFIX-<method>-s<seed>-lora
-#   training/jobs/injection.sh eval       base zero-shot on every method's input, every adapter on its own
+#   training/jobs/injection.sh eval       base zero-shot on every method's input, every adapter on its own,
+#                                         and all with the gesture removed (training/mask_person.py first)
 #   training/jobs/injection.sh report     one comparison -> $ROOT/runs/$PREFIX-report/report.md
 #
 #   SEEDS=1 METHODS="$(cat $ROOT/runs/inj-report/top2.txt)" training/jobs/injection.sh train   second seed
@@ -59,6 +60,9 @@ train)
 eval)
     base="$ROOT/runs/$PREFIX-base"
     ARGS="--variants base-rxr --out $base/rxr" bash "$REPO/training/jobs/aberdeen_eval.sh"
+    # gesture removed: the same input for every method (raw masked frames, original instruction),
+    # so the base model answers it once
+    ARGS="--variants base-nogesture --out $base/nogesture" bash "$REPO/training/jobs/aberdeen_eval.sh"
     for m in $METHODS; do
         ARGS="--variants base --deictic-set ${SRC}_$m --out $base/$(tag "$m")" \
             bash "$REPO/training/jobs/aberdeen_eval.sh"
@@ -68,7 +72,8 @@ eval)
                 echo "[injection] $run: not trained, skipped"
                 continue
             fi
-            RUN="$run" ARGS="--variants adapter,adapter-ablate,adapter-rxr --deictic-set ${SRC}_$m" \
+            # every variant each time: report.json scores only the variants named (answers on disk are reused)
+            RUN="$run" ARGS="--variants adapter,adapter-ablate,adapter-rxr,adapter-nogesture,adapter-blind --deictic-set ${SRC}_$m" \
                 bash "$REPO/training/jobs/aberdeen_eval.sh"
         done
     done ;;
