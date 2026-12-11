@@ -15,8 +15,13 @@ docs/injection_study.md): its eval.json, frames/ and export_report.json.
 Variants pair a model with a dataset and a treatment of the pointing frames:
 
   base, adapter                  deictic/eval.json, the frames as recorded
-  base-ablate, adapter-ablate    the same, with each episode's pointing frames taken out: what the
-                                 answers lose when the gesture is gone
+  base-ablate, adapter-ablate    "last frame only": the pointing frames before go are dropped. The frame
+                                 at go still shows the arm held out, so this does NOT remove the gesture
+  base-noperson, adapter-noperson every frame with the person under a grey box symmetric about their
+                                 body (training/mask_person.py): the gesture is gone, where they stand is not
+  base-blind, adapter-blind      every frame plain grey: what the instruction text alone gives
+  base-dpqa, adapter-dpqa        dp_qa/eval.json, DeePoint QA on held-out takes, asked with the QA prompt
+                                 the adapter was trained with (navila_lora.QA_PROMPT)
   base-rxr, adapter-rxr          rxr_eval.json, whole RxR trajectories the base model was trained on:
                                  what fine-tuning forgot
 
@@ -45,15 +50,22 @@ from navila_lora import patch_4bit_loading, use_sdpa_if_needed  # noqa: E402
 LEFT, RIGHT, STRAIGHT, STOP = "left", "right", "straight", "stop"
 DIRECTION = {"turn_left": LEFT, "turn_right": RIGHT, "forward": STRAIGHT, "stop": STOP}
 
-# variant -> (model, dataset, pointing frames removed)
+# variant -> (model, dataset, treatment of the frames)
 VARIANTS = {
-    "base": ("base", "deictic", False),
-    "adapter": ("adapter", "deictic", False),
-    "base-ablate": ("base", "deictic", True),
-    "adapter-ablate": ("adapter", "deictic", True),
-    "base-rxr": ("base", "rxr", False),
-    "adapter-rxr": ("adapter", "rxr", False),
+    "base": ("base", "deictic", None),
+    "adapter": ("adapter", "deictic", None),
+    "base-ablate": ("base", "deictic", "lastframe"),
+    "adapter-ablate": ("adapter", "deictic", "lastframe"),
+    "base-noperson": ("base", "deictic", "noperson"),
+    "adapter-noperson": ("adapter", "deictic", "noperson"),
+    "base-blind": ("base", "deictic", "blind"),
+    "adapter-blind": ("adapter", "deictic", "blind"),
+    "base-rxr": ("base", "rxr", None),
+    "adapter-rxr": ("adapter", "rxr", None),
+    "base-dpqa": ("base", "dpqa", None),
+    "adapter-dpqa": ("adapter", "dpqa", None),
 }
+LABEL = {"adapter-ablate": "adapter last-frame", "base-ablate": "base last-frame"}
 DEFAULT_VARIANTS = "base,adapter,adapter-ablate,base-rxr,adapter-rxr"
 
 
@@ -83,7 +95,19 @@ def load(model_dir: Path, adapter: Path | None, precision: str):
     path = str(adapter or model_dir)
     name = get_model_name_from_path(path)
     base = str(model_dir) if adapter else None
-    tokenizer, model, image_processor, _ = load_pretrained_model(path, name, model_base=base, **kwargs)
+    if precision == "4bit" and adapter:
+        # The builder merges the adapter (merge_and_unload), which cannot add a delta to packed 4-bit
+        # weights. Keep it unmerged instead: the LoRA layers stay in the model and are applied on every
+        # forward pass, the same function as merged, so the answers are those of base + adapter.
+        from peft.tuners.lora import LoraModel  # PeftModel.merge_and_unload resolves to this one
+        merge = LoraModel.merge_and_unload
+        LoraModel.merge_and_unload = lambda self, *a, **k: self.model
+        try:
+            tokenizer, model, image_processor, _ = load_pretrained_model(path, name, model_base=base, **kwargs)
+        finally:
+            LoraModel.merge_and_unload = merge
+    else:
+        tokenizer, model, image_processor, _ = load_pretrained_model(path, name, model_base=base, **kwargs)
     model.eval()
     return tokenizer, model, image_processor, fingerprint(model)
 
@@ -100,7 +124,10 @@ def fingerprint(model) -> float:
         print("[eval] could not read llm.model.layers for the fingerprint")
         return float("nan")
     picked = [0, len(layers) // 2, len(layers) - 1]
-    return float(sum(layers[i].self_attn.q_proj.weight.float().norm() for i in picked))
+    q = [layers[i].self_attn.q_proj for i in picked]
+    if all(hasattr(p, "lora_B") for p in q):  # 4-bit, adapter unmerged: the LoRA weights themselves
+        return float(sum(w.float().norm() for p in q for w in p.lora_B.parameters()))
+    return float(sum(p.weight.float().norm() for p in q))
 
 
 # --- the records -------------------------------------------------------------------------------------
@@ -112,6 +139,8 @@ def episode_of(video_id: str) -> str:
 def load_records(mix: Path, dataset: str, limit: int | None, deictic_set: str = "deictic") -> tuple[list[dict], Path]:
     if dataset == "rxr":
         records, folder = json.loads((mix / "rxr_eval.json").read_text()), mix / "rxr"
+    elif dataset == "dpqa":
+        records, folder = json.loads((mix / "dp_qa" / "eval.json").read_text()), mix / "dp_qa" / "frames"
     else:
         records, folder = json.loads((mix / deictic_set / "eval.json").read_text()), mix / deictic_set / "frames"
     if limit:
@@ -139,31 +168,60 @@ def episode_fields(mix: Path, deictic_set: str = "deictic") -> dict[str, dict]:
     return {e["uid"]: e for e in report["per episode"]}
 
 
-def frames_for(record: dict, folder: Path, n_point: int, ablate: bool) -> list[str]:
-    """The record's frames as paths. With ablate, the pointing frames at the front are dropped.
+def frames_for(record: dict, folder: Path, n_point: int, treatment: str | None) -> list:
+    """The record's frames, as paths (or grey images for blind).
 
-    Dropping rather than replacing them with the frame at go: the frame at go can still show the arm,
-    so a replacement would not remove the gesture (docs/finetune_plan.md, open questions). Fewer than
-    8 frames is what vlnce_frame_sampling already pads at the front for short histories."""
+    lastframe drops the pointing frames at the front; fewer than 8 frames is what vlnce_frame_sampling
+    already pads at the front for short histories. The frame at go that it keeps still shows the arm.
+    noperson reads the same files from frames_noperson/ (training/mask_person.py)."""
+    if treatment == "noperson":
+        folder = folder.parent / "frames_noperson"
     frames = [str(folder / f) for f in record["frames"]]
-    if ablate and n_point:
+    if treatment == "lastframe" and n_point:
         frames = frames[n_point:] or frames[-1:]
+    if treatment == "blind":
+        from PIL import Image
+        frames = [Image.new("RGB", (512, 512), (128, 128, 128)) for _ in frames]
     return frames
+
+
+def predict_qa(quick_infer, model, tokenizer, image_processor, images, question) -> str:
+    """quick_infer.predict with the QA prompt the dp_qa records were trained with."""
+    from navila_lora import QA_PROMPT
+
+    orig = quick_infer.build_prompt
+
+    def build(_question, n):
+        conv = quick_infer.conv_templates["llama_3"].copy()
+        conv.append_message(conv.roles[0], QA_PROMPT.format(history="<image>\n" * (n - 1), question=question))
+        conv.append_message(conv.roles[1], None)
+        return conv
+
+    quick_infer.build_prompt = build
+    try:
+        return quick_infer.predict(model, tokenizer, image_processor, images, question)
+    finally:
+        quick_infer.build_prompt = orig
 
 
 # --- answering ---------------------------------------------------------------------------------------
 
-def answer_all(quick_infer, model_parts, records, folder, points, ablate, num_frames) -> list[dict]:
+def answer_all(quick_infer, model_parts, records, folder, points, treatment, num_frames, qa=False) -> list[dict]:
     from llava.mm_utils import vlnce_frame_sampling
 
     tokenizer, model, image_processor = model_parts
     out = []
     for i, r in enumerate(records, 1):
-        paths = frames_for(r, folder, points.get(episode_of(r["video_id"]), 0), ablate)
+        paths = frames_for(r, folder, points.get(episode_of(r["video_id"]), 0), treatment)
         images = vlnce_frame_sampling(list(paths), num_frames)
-        instruction = quick_infer.normalize_instruction(r["q"])
-        text = quick_infer.predict(model, tokenizer, image_processor, images, instruction)
-        out.append({"video_id": r["video_id"], "gold": r["a"], "pred": text, "frames": len(paths)})
+        if qa:
+            text = predict_qa(quick_infer, model, tokenizer, image_processor, images, r["q"].strip())
+            out.append({"video_id": r["video_id"], "qa_type": r["qa_type"], "yaw_deg": r.get("yaw_deg"),
+                        "gold": r["a"], "pred": text, "frames": len(paths)})
+        else:
+            instruction = quick_infer.normalize_instruction(r["q"])
+            text = quick_infer.predict(model, tokenizer, image_processor, images, instruction)
+            out.append({"video_id": r["video_id"], "gold": r["a"], "pred": text, "frames": len(paths)})
         if i % 10 == 0 or i == len(records):
             print(f"    {i}/{len(records)}", flush=True)
     return out
@@ -239,6 +297,59 @@ def score(preds: list[dict], parse, episodes: dict[str, dict] | None) -> dict:
     return out
 
 
+def qa_read(qa_type: str, text: str):
+    """What a DeePoint QA answer says, or None when it says neither option.
+
+    front: front/behind; side, hand: left/right. angle: (side, degrees), each None when the answer does
+    not say it; the side from the words left/right (one of them, not both), the degrees from the first
+    number, so free text like "pointing to the left, so turn 45 degrees" counts as (left, 45)."""
+    import re
+    t = text.lower()
+    if qa_type == "front":
+        f, b = "front" in t, ("behind" in t or "back" in t)
+        return None if f == b else ("front" if f else "behind")
+    if qa_type in ("side", "hand"):
+        l, r = "left" in t, "right" in t
+        return None if l == r else ("left" if l else "right")
+    l, r = "left" in t, "right" in t
+    side = None if l == r else ("left" if l else "right")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*deg", t) or re.search(r"(\d+(?:\.\d+)?)", t)
+    deg = float(m.group(1)) if m else None
+    if side is None and ("straight" in t or "ahead" in t) and deg in (None, 0.0):
+        side, deg = "straight", 0.0
+    return side, deg
+
+
+def score_dpqa(preds: list[dict]) -> dict:
+    out = {"n": len(preds)}
+    for t in ("front", "side", "hand", "angle"):
+        sel = [p for p in preds if p["qa_type"] == t]
+        if not sel:
+            continue
+        gold = [qa_read(t, p["gold"]) for p in sel]
+        pred = [qa_read(t, p["pred"]) for p in sel]
+        if t == "angle":
+            signed = lambda sd: None if sd[0] is None or sd[1] is None else (0.0 if sd[0] == "straight" else sd[1] * (1 if sd[0] == "left" else -1))  # noqa: E731
+            pairs = [(g, q) for g, q in zip(gold, pred) if g[0] in ("left", "right")]
+            s = {"n": len(sel), "answered": mean(q[0] is not None for q in pred),
+                 "gave degrees": mean(q[1] is not None for q in pred),
+                 "side correct": mean(q[0] == g[0] for g, q in pairs)}
+            both = [(signed(g), signed(q)) for g, q in pairs if signed(q) is not None]
+            s["abs angle error deg"] = mean(abs(a - b) for a, b in both) if both else None
+            s["median abs angle error deg"] = round(statistics.median(abs(a - b) for a, b in both), 1) if both else None
+            s["within 30 deg"] = mean(signed(q) is not None and abs(signed(g) - signed(q)) <= 30 for g, q in pairs)
+            s["chance side"] = 0.5
+        else:
+            s = {"n": len(sel), "answered": mean(x is not None for x in pred),
+                 "accuracy": mean(g == q for g, q in zip(gold, pred))}
+            counts = defaultdict(int)
+            for g in gold:
+                counts[g] += 1
+            s["majority baseline"] = round(max(counts.values()) / len(gold), 4)
+        out[t] = s
+    return out
+
+
 def changed_answers(a: list[dict], b: list[dict]) -> dict:
     """How many records the two variants answered differently, over the records they share."""
     by_id = {p["video_id"]: p["pred"].strip() for p in b}
@@ -269,11 +380,15 @@ def markdown(report: dict) -> str:
     lines += [f"Run `{report['adapter']}` on `{report.get('deictic set', 'deictic')}`, {report['precision']}, "
               f"greedy decoding, attention `{report['attention']}`.", ""]
 
-    deictic = [v for v in report["variants"] if not v.endswith("-rxr")]
+    deictic = [v for v in report["variants"] if VARIANTS[v][1] == "deictic"]
+    labels = [LABEL.get(v, v) for v in deictic]
     if deictic:
+        lines += ["Treatments: `last-frame` keeps only the frame at go (the arm is still out in it); "
+                  "`noperson` covers the person with a symmetric grey box in every frame; `blind` makes "
+                  "every frame grey.", ""]
         lines += ["## First decision of each episode", "",
                   "The one that matters: where the robot turns when it has only seen the pointing.", "",
-                  "| | " + " | ".join(deictic) + " |", "|---|" + "---|" * len(deictic)]
+                  "| | " + " | ".join(labels) + " |", "|---|" + "---|" * len(deictic)]
         for label, key, fmt in (
             ("episodes", "n", str),
             ("direction correct (left/right/straight)", "direction accuracy", pct),
@@ -286,7 +401,7 @@ def markdown(report: dict) -> str:
             lines.append(f"| {label} | " + " | ".join(cells) + " |")
         lines.append("")
 
-        lines += ["## Every record", "", "| | " + " | ".join(deictic) + " |",
+        lines += ["## Every record", "", "| | " + " | ".join(labels) + " |",
                   "|---|" + "---|" * len(deictic)]
         for label, key, fmt in (
             ("records", "n", str),
@@ -309,13 +424,31 @@ def markdown(report: dict) -> str:
             if not groups:
                 continue
             lines += [f"## First decision by {field}", "",
-                      "| " + field + " | n | " + " | ".join(deictic) + " |",
+                      "| " + field + " | n | " + " | ".join(labels) + " |",
                       "|---|---|" + "---|" * len(deictic)]
             for g in groups:
                 n = next((report["scores"][v][key][g]["n"] for v in deictic if g in report["scores"][v][key]), 0)
                 cells = [pct(report["scores"][v].get(key, {}).get(g, {}).get("direction accuracy")) for v in deictic]
                 lines.append(f"| {g} | {n} | " + " | ".join(cells) + " |")
             lines += ["", "Direction of the first decision.", ""]
+
+    dpqa = [v for v in report["variants"] if v.endswith("-dpqa")]
+    if dpqa:
+        sc = {v: report["scores"][v] for v in dpqa}
+        lines += ["## DeePoint QA, held-out takes", "",
+                  "The person-pointing questions from DeePoint (dp_qa/eval.json, take6 of each venue, never "
+                  "trained on). Answered = said one of the two options.", "",
+                  "| | | " + " | ".join(dpqa) + " |", "|---|---|" + "---|" * len(dpqa)]
+        for t, rows in (("front", (("accuracy", pct), ("majority baseline", pct), ("answered", pct))),
+                        ("side", (("accuracy", pct), ("majority baseline", pct), ("answered", pct))),
+                        ("hand", (("accuracy", pct), ("majority baseline", pct), ("answered", pct))),
+                        ("angle", (("side correct", pct), ("within 30 deg", pct),
+                                   ("median abs angle error deg", lambda x: num(x, " deg")), ("answered", pct),
+                                   ("gave degrees", pct)))):
+            n = next((sc[v][t]["n"] for v in dpqa if t in sc[v]), 0)
+            for key, fmt in rows:
+                lines.append(f"| {t} (n={n}) | {key} | " + " | ".join(fmt(sc[v].get(t, {}).get(key)) for v in dpqa) + " |")
+        lines.append("")
 
     rxr = [v for v in report["variants"] if v.endswith("-rxr")]
     if rxr:
@@ -369,6 +502,7 @@ def main():
     ap.add_argument("--limit", type=int, help="first N episodes only (a quick look)")
     ap.add_argument("--rxr-records", type=int, default=300, help="records of rxr_eval.json to use")
     ap.add_argument("--deictic-set", default="deictic", help="folder in --mix to evaluate on (e.g. deictic_give_ray)")
+    ap.add_argument("--dpqa-records", type=int, default=0, help="records of dp_qa/eval.json (0 = all 975)")
     ap.add_argument("--force", action="store_true", help="answer again even where predictions exist")
     args = ap.parse_args()
 
@@ -416,16 +550,18 @@ def main():
         fingerprints[which] = fp
         print(f"[eval] {which} fingerprint {fp:.4f}", flush=True)
         for v in todo:
-            _, dataset, ablate = VARIANTS[v]
+            _, dataset, treatment = VARIANTS[v]
             records, folder = load_records(args.mix, dataset, args.limit, args.deictic_set)
             if dataset == "rxr":
                 records = records[: args.rxr_records]
             print(f"[eval] {v}: {len(records)} records", flush=True)
+            if dataset == "dpqa" and args.dpqa_records:
+                records = records[: args.dpqa_records]
             preds = answer_all(quick_infer, (tokenizer, model, image_processor), records, folder,
-                               points if dataset == "deictic" else {}, ablate, num_frames)
+                               points if dataset == "deictic" else {}, treatment, num_frames, qa=dataset == "dpqa")
             (out_dir / f"predictions_{v}.json").write_text(json.dumps(
                 {"variant": v, "model": which, "dataset": dataset, "deictic set": args.deictic_set,
-                 "ablate pointing frames": ablate,
+                 "treatment": treatment,
                  "fingerprint": fp, "predictions": preds}, indent=1))
             predictions[v] = preds
         del model, tokenizer, image_processor  # the next model needs the card
@@ -437,8 +573,9 @@ def main():
         "base model": str(args.model), "deictic set": args.deictic_set,
         "precision": args.precision, "attention": attention,
         "variants": variants, "fingerprints": fingerprints,
-        "scores": {v: score(predictions[v], parse_navila_output,
-                            None if VARIANTS[v][1] == "rxr" else episodes) for v in variants},
+        "scores": {v: score_dpqa(predictions[v]) if VARIANTS[v][1] == "dpqa" else
+                   score(predictions[v], parse_navila_output, None if VARIANTS[v][1] == "rxr" else episodes)
+                   for v in variants},
         "changed answers": {
             f"base -> {b}": changed_answers(predictions["base" if b == "adapter" else "base-rxr"], predictions[b])
             for b in ("adapter", "adapter-rxr")

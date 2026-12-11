@@ -17,6 +17,8 @@ MODEL_DIR=${MODEL_DIR:-$ROOT/models/navila-llama3-8b-8f}
 MIX=${MIX:-$REPO/data/navila_mix}
 RUN=${RUN:-deictic-s1r1}
 GPU=${GPU:-0}  # one card is enough; the training job's GPUS= takes a list, this takes one
+EVAL_EXTRA=${EVAL_EXTRA:-}  # appended to every call, e.g. "--precision 4bit" when no card has ~20 GB free
+                            # (injection.sh sets ARGS itself; this reaches every one of its evaluations)
 
 # shellcheck disable=SC1091
 source "$ROOT/miniforge3/etc/profile.d/conda.sh"
@@ -27,4 +29,4 @@ export TOKENIZERS_PARALLELISM=false
 # shellcheck disable=SC2086
 exec python "$REPO/training/eval_navila.py" \
     --mix "$MIX" --model "$MODEL_DIR" --navila "$NAVILA_DIR" \
-    --adapter "$ROOT/runs/$RUN-lora" ${ARGS:-}
+    --adapter "$ROOT/runs/$RUN-lora" ${ARGS:-} $EVAL_EXTRA
