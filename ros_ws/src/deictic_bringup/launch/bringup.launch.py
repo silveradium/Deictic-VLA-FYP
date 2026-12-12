@@ -14,13 +14,31 @@ difference between modes is who else runs:
 
 Robot IP and AES key come from the environment (GO2_IP / GO2_AES_KEY in .env, passed
 in as ROBOT_IP / ROBOT_AES_KEY by docker/compose/ros.yml).
+
+The Orbbec on the Pi (`make pi-up`) sends only its JPEG stream over Wi-Fi; orbbec_decode turns
+it back into a raw image here, orbbec/color/image_decoded, which navila_node reads when
+NAVILA_CAMERA_TOPIC points at it. Without the Pi it just waits.
+
+stt:=true (both modes) listens to the mic on this machine: stt_node transcribes, and wake_router
+sends "Hey Roxy, <instruction>" to navila/instruction and any sentence starting with "stop" at
+once (audio_stt). Set STT=false in .env on a machine without the mic.
+
+voice:=true (VOICE=true + GEMINI_API_KEY in .env) adds spoken replies (voice): dialog_node asks
+Gemini whether a request is a command (sent to navila/instruction word for word) or a question
+(answered aloud), tts_node speaks through the Pi's speaker (`make pi-up`). wake_router then stops
+forwarding requests itself.
 """
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.conditions import IfCondition, LaunchConfigurationEquals
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import EnvironmentVariable, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import (
+    EnvironmentVariable,
+    LaunchConfiguration,
+    PathJoinSubstitution,
+    PythonExpression,
+)
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
@@ -57,6 +75,54 @@ def generate_launch_description():
         remappings=[("cmd_vel", "cmd_vel_joy")],  # twist_mux priority 10, above NaVILA
     )
 
+    orbbec_decode = Node(
+        package="image_transport",
+        executable="republish",
+        name="orbbec_decode",
+        arguments=["compressed", "raw"],
+        remappings=[
+            ("in/compressed", "orbbec/color/image_raw/compressed"),
+            ("out", "orbbec/color/image_decoded"),
+        ],
+        condition=IfCondition(LaunchConfiguration("orbbec")),
+    )
+
+    stt = IfCondition(LaunchConfiguration("stt"))
+    stt_node = Node(
+        package="audio_stt",
+        executable="stt_node",
+        output="screen",
+        condition=stt,
+        parameters=[LaunchConfiguration("robot_config")],
+    )
+    voice_on = PythonExpression(["'", LaunchConfiguration("voice"), "' == 'true'"])
+    wake_router = Node(
+        package="audio_stt",
+        executable="wake_router",
+        output="screen",
+        condition=stt,
+        parameters=[LaunchConfiguration("robot_config"), {
+            # with voice, dialog_node decides what reaches NaVILA
+            "forward_to_navila": PythonExpression(["not ", voice_on]),
+        }],
+    )
+
+    voice = IfCondition(LaunchConfiguration("voice"))
+    dialog_node = Node(
+        package="voice",
+        executable="dialog_node",
+        output="screen",
+        condition=voice,
+        parameters=[LaunchConfiguration("robot_config")],
+    )
+    tts_node = Node(
+        package="voice",
+        executable="tts_node",
+        output="screen",
+        condition=voice,
+        parameters=[LaunchConfiguration("robot_config")],
+    )
+
     navila = Node(
         package="navila_node",
         executable="navila_node",
@@ -76,12 +142,24 @@ def generate_launch_description():
         DeclareLaunchArgument("joystick", default_value="true", description="joy_node + teleop_twist_joy"),
         DeclareLaunchArgument("robot_config", default_value="/deictic/configs/robots/roxy.yaml",
                               description="Robot parameters (configs/robots/, mounted in the container)"),
+        DeclareLaunchArgument("stt", default_value="true",
+                              description="Mic speech-to-text + 'Hey Roxy' -> navila/instruction"),
+        DeclareLaunchArgument("voice", default_value="false",
+                              description="Spoken replies: Gemini dialog + TTS on the Pi speaker (GEMINI_API_KEY)"),
+        DeclareLaunchArgument("orbbec", default_value="true",
+                              description="Decode the Pi's Orbbec JPEG stream to orbbec/color/image_decoded"),
         DeclareLaunchArgument("camera_topic", default_value="camera/image_raw",
-                              description="infer: RGB topic NaVILA sees (Go2 front camera by default)"),
+                              description="infer: RGB topic NaVILA sees (Go2 front camera by default, "
+                                          "orbbec/color/image_decoded for the Orbbec)"),
         DeclareLaunchArgument("enable_motion", default_value="false",
                               description="infer: actually publish cmd_vel (false = dry run, log only)"),
         GroupAction([go2_bridge]),  # scoped: the include's arguments (joystick:=false) stay inside
         joy,
         teleop,
+        orbbec_decode,
+        stt_node,
+        wake_router,
+        dialog_node,
+        tts_node,
         navila,
     ])
