@@ -40,10 +40,12 @@ class Intrinsics:
     width: int
     height: int
 
-    def square_crop(self, size: int = 512) -> "Intrinsics":
-        """After navila_node's crop: the centre square of the frame, resized to size x size."""
-        s = min(self.width, self.height)
-        ox, oy, k = (self.width - s) / 2, (self.height - s) / 2, size / s
+    def square_crop(self, size: int = 512, cut_bottom: float = 0.0) -> "Intrinsics":
+        """After navila_node's crop: cut_bottom of the rows off the bottom (the dome; top rows and cy
+        stay put), then the centre square of what is left, resized to size x size."""
+        h = int(round(self.height * (1 - cut_bottom))) if cut_bottom > 0 else self.height
+        s = min(self.width, h)
+        ox, oy, k = (self.width - s) / 2, (h - s) // 2, size / s
         return Intrinsics(self.fx * k, self.fy * k, (self.cx - ox) * k, (self.cy - oy) * k, size, size)
 
     def mirrored(self) -> "Intrinsics":
