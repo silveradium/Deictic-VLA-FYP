@@ -1,0 +1,60 @@
+# Gesture injection study (docs/injection_study.md): settings for data_pipeline/injection.
+# Changing anything here changes the training data: re-run `make injection-data` and retrain.
+
+methods: [raw, give_ray, eye_tip_2d, highlight, text_est, text_oracle, text_oracle_odom]
+depth_methods: [eye_tip_rgbd]   # depth sessions only: augment --src deictic_depth --methods eye_tip_2d,eye_tip_rgbd
+
+mediapipe:
+  backend: tasks                # tasks (Pose/Hand Landmarker .task files) | solutions (mediapipe <= 0.10.18)
+  pose_model: models/mediapipe/pose_landmarker_heavy.task   # relative to the repo root
+  hand_model: models/mediapipe/hand_landmarker.task
+  solutions_complexity: 2       # solutions backend only: 2 = heavy (downloads on first use), 1 = full
+  min_pose_confidence: 0.5
+  # Hand Landmarker: full frame, then an upscaled box around the wrist. A hand is used only when it
+  # agrees with the pose; otherwise give_ray falls back to the forearm (elbow -> pose index) ray.
+  hand_crop_scale: 6.0          # box side = this x half the forearm length (px)
+  hand_crop_min_px: 96
+  hand_upscale_px: 256
+  hand_max_wrist_dist: 0.5      # x forearm length: hand wrist must be this close to the pose wrist
+  hand_min_finger_px: 6         # index MCP -> tip shorter than this has no usable direction
+  hand_max_angle_deg: 45        # finger direction vs forearm
+
+camera:
+  # Orbbec colour stream as recorded (640x480), from /orbbec/color/camera_info (identical in every
+  # S1-R1 bag; plumb_bob distortion d = [0.0065, -0.0486, -0.0001, 0.0003, 0.0335], small, not applied).
+  width: 640
+  height: 480
+  fx: 461.352
+  fy: 461.273
+  cx: 323.900
+  cy: 241.801
+  height_m: 0.70                # camera above the floor, only used when the person's feet are out of view.
+                                # 0.65-0.79 m measured from the S1-R1 sample (feet landmarks), any focal length
+  robot_centre_behind_m: 0.0    # robot centre this far behind the camera, for the bearing
+
+pointing:
+  min_vis: 0.5                  # landmarks below this visibility are not used
+  min_elbow_deg: 120            # straighter than this
+  min_raise_deg: 20             # upper arm at least this far from the torso. S1-R1 sample: hanging arm
+                                # 10-25, pointing at own feet ("come here") 21-26, pointing out 32-117
+  episode_min_share: 0.5        # an episode is pointing if this share of its pointing frames pass
+  eye: midpoint                 # midpoint | left | right: the eye the eye-fingertip ray starts from
+  far_m: 5.0                    # a ray that never reaches the floor: target this far along its horizontal
+
+draw:
+  color_bgr: [255, 0, 255]      # same colour and width for every overlay method
+  thickness: 3
+  skeleton_bgr: [0, 255, 0]
+  dim: 0.5                      # highlight: brightness outside the hand + forearm box
+  highlight_pad: 0.35           # box padding, x forearm length
+
+text:
+  round_deg: 5
+  straight_below_deg: 5
+  behind_from_deg: 175
+  pointing: "The person is pointing about {deg} degrees to your {side}."
+  pointing_straight: "The person is pointing straight ahead."
+  pointing_behind: "The person is pointing behind you."
+  target_now: "The target is now about {deg} degrees to your {side}."
+  target_now_straight: "The target is now straight ahead."
+  target_now_behind: "The target is now behind you."

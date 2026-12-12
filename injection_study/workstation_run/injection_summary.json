@@ -1,0 +1,59 @@
+{
+ "raw": {},
+ "give_ray": {
+  "frames: forearm": 365,
+  "episodes drawn": 207,
+  "frames: hand": 297,
+  "episodes": 213
+ },
+ "eye_tip_2d": {
+  "frames: eye_tip": 662,
+  "episodes drawn": 207,
+  "episodes": 213
+ },
+ "highlight": {
+  "frames: box": 662,
+  "episodes drawn": 207,
+  "episodes": 213
+ },
+ "text_est": {
+  "train": {
+   "records with a sentence": 734,
+   "records unchanged": 28
+  },
+  "eval": {
+   "records with a sentence": 85,
+   "records unchanged": 7
+  }
+ },
+ "text_oracle": {
+  "train": {
+   "records with a sentence": 762
+  },
+  "eval": {
+   "records with a sentence": 92
+  }
+ },
+ "text_oracle_odom": {
+  "train": {
+   "records with a sentence": 762
+  },
+  "eval": {
+   "records with a sentence": 92
+  }
+ },
+ "episodes": {
+  "episodes": 213,
+  "pointing": 207,
+  "no person in any pointing frame": 0,
+  "est vs oracle bearing, median abs error deg": 14.0,
+  "est vs oracle, share within 30 deg": 0.768,
+  "hand search": {
+   "ok": 297,
+   "hand far from the pose wrist": 244,
+   "no hand detected": 60,
+   "finger disagrees with the forearm": 44,
+   "finger too short": 17
+  }
+ }
+}
