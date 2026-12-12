@@ -31,6 +31,7 @@ MAX_LEN="${MAX_LEN:-8192}"
 WORKERS="${WORKERS:-4}"
 SAVE_STEPS="${SAVE_STEPS:-200}"
 SAVE_LIMIT="${SAVE_LIMIT:-6}"            # checkpoints kept (each ~2 GB): evaluate them for a learning curve
+TRAINER="${TRAINER:-train_lora.py}"       # train_study.py: the injection study's dataset
 RETRIES="${RETRIES:-3}"                 # after a crash (e.g. out of memory) resume from the last checkpoint
 
 DATA="$(realpath -m "$DATA")"; OUT="$(realpath -m "$OUT")"   # train_lora.py runs inside the StreamVLN clone
@@ -58,7 +59,7 @@ echo "setup:  ${GPUS} GPU  ${BITS}-bit LoRA r=$LORA_R  $PRECISION  $ATTN  batch 
 export PYTHONNOUSERSITE=1 TOKENIZERS_PARALLELISM=false PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 set +e   # a crash must reach the retry below, not end the script
 for attempt in $(seq 1 $((RETRIES + 1))); do
-"${LAUNCH[@]}" "$REPO/training/streamvln/train_lora.py" \
+"${LAUNCH[@]}" "$REPO/training/streamvln/$TRAINER" \
   --model_name_or_path "$MODEL" \
   --version qwen_1_5 \
   --video_folder "$VIDEO_FOLDER" \
@@ -86,7 +87,7 @@ for attempt in $(seq 1 $((RETRIES + 1))); do
   --lazy_preprocess True \
   --dataloader_drop_last True \
   --ddp_find_unused_parameters False \
-  --report_to none \
+  --report_to none --seed "${SEED:-42}" \
   2>&1 | tee -a "$OUT/train.log"
 rc=${PIPESTATUS[0]}
 [[ $rc -eq 0 ]] && exit 0

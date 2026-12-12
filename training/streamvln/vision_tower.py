@@ -16,13 +16,13 @@ STREAMVLN_VISION=siglip turns it off (that reproduces run1-syn-v1, which was tra
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 PREFIX = "model.vision_tower.vision_tower."
 
 
 def mode() -> str:
-    import os
     m = os.environ.get("STREAMVLN_VISION", "checkpoint")
     if m not in ("checkpoint", "siglip"):
         raise ValueError(f"STREAMVLN_VISION must be checkpoint or siglip, not {m!r}")
@@ -59,6 +59,8 @@ def patch_load_model(ckpt_dir: str | Path) -> None:
     def load_model(self, device_map=None):
         if self.is_loaded:
             return orig(self, device_map=device_map)
+        if os.environ.get("SIGLIP_DIR"):  # a local copy instead of the hub (its weights are replaced below)
+            self.vision_tower_name = os.environ["SIGLIP_DIR"]
         orig(self, device_map=device_map)
         state = checkpoint_state(ckpt_dir)
         missing, unexpected = self.vision_tower.load_state_dict(state, strict=False)

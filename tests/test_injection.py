@@ -122,3 +122,17 @@ def test_no_text_without_a_gesture():
     out, stats = text_for("text_oracle", recs, {"S_ep_2": {"gesture (annotations)": False}}, {"S_ep_2": 30.0},
                           {"text": TEXT})
     assert out[0]["q"] == "Go to the door" and stats == {"records unchanged": 1}
+
+
+def test_forearm_rule_picks_the_low_pointing_arm_over_a_relaxed_one():
+    """A relaxed arm held 30 degrees off the torso (forearm hanging) against an arm pointing low."""
+    w, vis = np.zeros((33, 3)), np.ones(33)
+    for side, x in (("left", 0.2), ("right", -0.2)):
+        w[G.SHOULDER[side]], w[G.HIP[side]] = [x, -0.5, 0], [x, 0, 0]
+    w[G.ELBOW["left"]] = [0.2 + 0.3 * math.sin(math.radians(30)), -0.5 + 0.3 * math.cos(math.radians(30)), 0]
+    w[G.WRIST["left"]] = w[G.ELBOW["left"]] + [0, 0.25, 0]
+    w[G.ELBOW["right"]] = [-0.2 - 0.3 * math.sin(math.radians(25)), -0.5 + 0.3 * math.cos(math.radians(25)), 0]
+    w[G.WRIST["right"]] = w[G.ELBOW["right"]] + [-0.2, 0.15, 0]
+    assert G.arms(w, vis, 0.5, 90, 20)[0].side == "left"                   # the old rule: the wrong arm
+    best = G.arms(w, vis, 0.5, 90, 35, by="forearm")
+    assert best[0].side == "right" and best[0].pointing and not best[1].pointing

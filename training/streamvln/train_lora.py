@@ -56,6 +56,10 @@ def _dtype_from_argv() -> torch.dtype:
 def patch() -> None:
     dtype = _dtype_from_argv()
 
+    # torch 2.1's flash SDPA backward needs sm80+ for Qwen2's head dim; Turing uses the mem-efficient kernel
+    if torch.cuda.is_available() and torch.cuda.get_device_capability()[0] < 8:
+        torch.backends.cuda.enable_flash_sdp(False)
+
     _BnB = transformers.BitsAndBytesConfig
 
     class BnBKeep16(_BnB):

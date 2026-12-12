@@ -245,6 +245,44 @@ The report picks `give_ray` and `raw` for seed 1, but that is a tie-break among 
 episodes. Before spending GPU time on seeds, the comparison needs a harder or larger eval set (more
 in-frame targets, straight-ahead targets, the new sessions).
 
+## StreamVLN on SYN-v1 + S1-R1
+
+The same question on a larger set: StreamVLN-7B (real-world checkpoint), trained on the Isaac Sim episodes
+(SYN-v1, `data_pipeline/synthetic/`) and S1-R1 together. Built 2026-12-12; results pending.
+
+| set | train | test |
+|---|---|---|
+| SYN-v1 | 5,001 episodes, 6 environments | 346 "go" episodes in a house not trained on; 163 of them unnamed ("go there") |
+| S1-R1 | 95 + 95 mirrored, listed 5 times (~16% of the mix) | the NaVILA study's 23 episodes, same room as training |
+
+- **Input.** Full 640 x 480 frames, one per 25 cm / 15 degree step. StreamVLN's first move is decided from
+  frame 0, the person holding the point, so visual methods redraw frame 0 only; text methods change the
+  instruction only.
+- **S1-R1** is rebuilt from the recordings. Frame 0 is the latest frame before the robot moves in which a
+  pointing arm is found. Where the odometry ends before the stop (most episodes), the trajectory ends
+  without a STOP label: its stops are mostly learned from SYN-v1.
+- **Methods:** raw, give_ray, eye_tip_2d, highlight, text_est, text_oracle. No `text_oracle_odom`: a sample
+  has one instruction for up to 32 steps, so the sentence can't follow the turns. `text_oracle` is the
+  robot's leading turn, which can differ from the pointing direction when the route bends.
+- **Pointing arm.** The NaVILA sets pick the arm with the more raised *upper* arm, and in S1-R1 that is often
+  the relaxed one (the wrong-side bearings of `ep_001` and `ep_002`). These sets use the forearm instead
+  (`streamvln.pointing` in `configs/injection.yaml`, with the numbers). The NaVILA results above were made
+  with the old rule, so their overlays and `text_est` are wrong on some episodes; switch at the next export.
+- **Score.** The first move, on the 163 unnamed synthetic episodes first, then named, S1-R1 and no pointing;
+  each also with the gesture removed (grey box on frame 0, original instruction; it can hide a target that
+  stands next to the person). One test house: this ranks the methods in simulation, S1-R1 says whether it
+  carries over, and 23 episodes can only show large differences.
+- **Order.** `raw` and `text_oracle` first. If they don't separate, the other four are unlikely to.
+
+```
+python -s -m data_pipeline.injection.streamvln_sets        env deictic_export; look at data/streamvln/inj/sheet.jpg
+python training/streamvln/mask_study.py                    env navila-train, GPU: the gesture-removed set
+GPU=1 MEM_GB=14 training/jobs/injection_streamvln.sh train    (METHODS=, SEEDS=); then eval, report
+```
+
+StreamVLN runs in the env `streamvln-train`. One run is 804 steps and peaks at about 13 GB; at the 41 s per
+step measured on a busy card it takes about 9 hours.
+
 ## Next steps, in order
 
 1. **Hold seed 1 and RGB-D.** A second seed only breaks a tie between five methods that score exactly

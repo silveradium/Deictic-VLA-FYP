@@ -58,3 +58,15 @@ text:
   target_now: "The target is now about {deg} degrees to your {side}."
   target_now_straight: "The target is now straight ahead."
   target_now_behind: "The target is now behind you."
+
+# The StreamVLN sets (data_pipeline/injection/streamvln_sets.py) override `pointing` with these.
+# The rule above picks the more raised UPPER arm, and in S1-R1 a relaxed arm often beats one pointing low.
+# Measured on training episodes (S1-R1 / SYN-v1 core), old rule -> this one: an episode and its mirror image
+# agree on the arm 76 / 80% -> 100 / 97%; the bearing is on the side of the first turn 89 / 89% -> 99 / 96%;
+# a person who is not pointing passes 84% -> 22%. Use it for the NaVILA sets too at their next re-export.
+streamvln:
+  pointing:
+    arm_by: forearm             # upper | forearm
+    min_raise_deg: 35           # forearm this far from hanging
+    min_elbow_deg: 90
+    arm_min_vis: 0.0            # MediaPipe marks foreshortened arms invisible, but places them well enough

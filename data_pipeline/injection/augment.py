@@ -111,7 +111,8 @@ def analyse_frame(lm, rgb: np.ndarray, K: G.Intrinsics, cfg: dict, depth: np.nda
     body = lm.body(rgb)
     if body is None:
         return {"person": False}
-    arms = G.arms(body.world, body.vis, pc["min_vis"], pc["min_elbow_deg"], pc["min_raise_deg"])
+    arms = G.arms(body.world, body.vis, pc.get("arm_min_vis", pc["min_vis"]), pc["min_elbow_deg"],
+                  pc["min_raise_deg"], pc.get("arm_by", "upper"))
     out = {"person": True, "arms": {a.side: {"elbow": round(a.elbow_deg, 1), "raise": round(a.raise_deg, 1),
                                               "pointing": a.pointing} for a in arms},
            "img": body.img.round(2).tolist(), "vis": body.vis.round(3).tolist()}

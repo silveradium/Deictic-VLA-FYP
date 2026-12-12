@@ -97,18 +97,22 @@ def angle_deg(a: np.ndarray, b: np.ndarray) -> float:
 class Arm:
     side: str            # "left" / "right": the person's own side
     elbow_deg: float     # 180 = straight
-    raise_deg: float     # upper arm vs torso: ~10 hanging, 90 horizontal
+    raise_deg: float     # upper arm (or forearm, by="forearm") vs torso: ~10 hanging, 90 horizontal
     pointing: bool
 
 
-def arms(world: np.ndarray, vis: np.ndarray, min_vis: float, min_elbow: float, min_raise: float) -> list[Arm]:
-    """Both arms, measured in 3D (world landmarks), the more raised first."""
+def arms(world: np.ndarray, vis: np.ndarray, min_vis: float, min_elbow: float, min_raise: float,
+         by: str = "upper") -> list[Arm]:
+    """Both arms, measured in 3D (world landmarks), the more raised first.
+
+    by: what "raised" is measured on. The upper arm of a relaxed arm can stand 30 degrees off the torso,
+    more than an arm pointing low, so "upper" then picks the hanging arm; its forearm still hangs."""
     out = []
     for side in ("left", "right"):
         s, e, w, h = (world[j[side]] for j in (SHOULDER, ELBOW, WRIST, HIP))
         seen = min(vis[SHOULDER[side]], vis[ELBOW[side]], vis[WRIST[side]]) >= min_vis
         elbow = angle_deg(s - e, w - e)
-        raise_ = angle_deg(e - s, h - s)
+        raise_ = angle_deg((w - e) if by == "forearm" else (e - s), h - s)
         out.append(Arm(side, elbow, raise_, seen and elbow >= min_elbow and raise_ >= min_raise))
     return sorted(out, key=lambda a: (a.pointing, a.raise_deg), reverse=True)
 
