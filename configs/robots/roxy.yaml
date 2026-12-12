@@ -29,6 +29,12 @@ navila_node:
     # The Orbbec sees the robot's grey dome in the bottom ~quarter of every frame; with it NaVILA
     # ignored the instruction and only turned (2026-10-18, scripts/navila_probe.py). Cut it off.
     orbbec_cut_bottom: 0.28
+    # Pointing frames at the front of NaVILA's history when an instruction arrives: the frames nearest
+    # gesture_frames times over the gesture_window_s s before it (0 = off). Training data is exported
+    # with these same values and image_mode (data_pipeline/real/navila_input.py): change them together
+    # with a re-export and re-train. Untuned: make preview shows what they pick.
+    gesture_frames: 4
+    gesture_window_s: 3.0   # s
 
 # Joystick (teleop_twist_joy, started by deictic_bringup), on top of go2's twist_mux.yaml. It drives
 # only while the enable button is held. Without that, an idle joystick sends zeros on cmd_vel_joy at

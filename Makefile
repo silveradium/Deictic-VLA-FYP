@@ -37,8 +37,11 @@ endif
 .PHONY: help setup build build-ros build-navila collect infer navila-server down ros-shell \
         instruct navila-stop robot-stop trick calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-volume pi-up pi-down pi-logs pi-shell \
-        logs preview orbbec-view dashboard navila-probe bag2ep export train-submit mic-check \
-        streamvln-setup streamvln-habitat synth-setup synth-assets synth-episode synth-plan synth-run synth-pause synth-summary
+        logs preview orbbec-view dashboard navila-probe rxr-replay mic-check \
+        bag2ep export train-submit train-setup train train-eval \
+        streamvln-setup streamvln-habitat synth-setup synth-assets synth-episode synth-plan synth-run synth-pause synth-summary \
+        injection-models injection-augment injection-test \
+        injection-annotate injection-data injection-check injection-train injection-eval injection-report
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -149,6 +152,87 @@ preview: ## Look inside a session's episode bags: video, odom path, driving summ
 	&& echo "open $(DATA_DIR)/sessions/$$s/preview/index.html" \
 	&& (xdg-open "$(DATA_DIR)/sessions/$$s/preview/index.html" >/dev/null 2>&1 &)
 
+# --- fine-tuning data (docs/finetune_plan.md) -----------------------------------
+# Runs on the host, in an env with data_pipeline/export/requirements.txt:
+#   conda create -n deictic_export python=3.10 && pip install -r data_pipeline/export/requirements.txt
+# ROS's PYTHONPATH and ~/.local are kept out so they can't shadow the env's packages.
+EXPORT_PY ?= $(firstword $(wildcard $(HOME)/miniconda3/envs/deictic_export/bin/python) python3)
+
+rxr-replay: ## English-only RxR replay data from the local RxR copy -> DATA_DIR/navila_mix (ARGS="--replay 100 --eval 50 --languages en")
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.rxr_replay $(ARGS)
+
+export: ## Episodes -> NaVILA training format in DATA_DIR/navila_mix/deictic (SESSION=S1-R1, ARGS="--eval-fraction 0.2")
+	@test -n "$(SESSION)" || { echo 'usage: make export SESSION=S1-R1'; exit 1; }
+	@d=$$(ls -d $(DATA_DIR)/sessions/$(SESSION) $(DATA_DIR)/$(SESSION) 2>/dev/null | head -1); \
+	test -n "$$d" || { echo "no session $(SESSION) in $(DATA_DIR)/sessions or $(DATA_DIR)"; exit 1; }; \
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$d $(ARGS)
+
+# --- gesture injection study (docs/injection_study.md) ----------------------------
+MP_MODELS := https://storage.googleapis.com/mediapipe-models
+injection-models: ## MediaPipe heavy pose + hand models -> models/mediapipe/ (once)
+	mkdir -p models/mediapipe
+	curl -fL -o models/mediapipe/pose_landmarker_heavy.task \
+		$(MP_MODELS)/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task
+	curl -fL -o models/mediapipe/hand_landmarker.task \
+		$(MP_MODELS)/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+
+injection-augment: ## navila_mix/deictic -> deictic_<method>/ for every method, + injection_sheet.jpg (ARGS="--methods give_ray")
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.augment --sheet 10 $(ARGS)
+
+injection-test: ## Unit tests of the injection geometry and text (no MediaPipe, no data)
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m pytest tests/test_injection.py -q
+
+injection-annotate: ## Annotation sheets data/annotations/<session>.csv + navila_mix/annotate_<session>.html
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.annotate \
+		--shot-list docs/deictic_collection_plan.xlsx $(ARGS)
+
+# Workstation, everything the study trains on, from a list of sessions. Add sessions and run it again.
+#   make injection-data SESSIONS="S1-R1 S2-R1 S3-R1" DEPTH_SESSIONS="S2-R1 S3-R1" [EVAL_SESSIONS="S3-R1"]
+# EVAL_SESSIONS holds those sessions out whole as eval (an unseen room); without it eval is a random share.
+MIX_DIR = $(DATA_DIR)/navila_mix
+injection-data: ## Export SESSIONS, English RxR, every method (+ RGB-D sets from DEPTH_SESSIONS), sheets, tar
+	@test -n "$(SESSIONS)" || { echo 'usage: make injection-data SESSIONS="S1-R1 S2-R1" [DEPTH_SESSIONS="S2-R1"]'; exit 1; }
+	@dirs=""; for s in $(SESSIONS); do d=$$(ls -d $(DATA_DIR)/sessions/$$s $(DATA_DIR)/$$s 2>/dev/null | head -1); \
+		test -n "$$d" || { echo "no session $$s"; exit 1; }; dirs="$$dirs $$d"; done; \
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$dirs \
+		$(if $(strip $(EVAL_SESSIONS)),--eval-sessions "$(EVAL_SESSIONS)")
+	@PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -c "import json,sys; r=json.load(open('$(MIX_DIR)/rxr_report.json')); \
+		sys.exit(r.get('languages kept') != ['en'])" 2>/dev/null || $(MAKE) rxr-replay
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.augment --sheet 10
+ifneq ($(strip $(DEPTH_SESSIONS)),)
+	@dirs=""; for s in $(DEPTH_SESSIONS); do d=$$(ls -d $(DATA_DIR)/sessions/$$s $(DATA_DIR)/$$s 2>/dev/null | head -1); \
+		dirs="$$dirs $$d"; done; \
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.export.deictic_export $$dirs --out $(MIX_DIR)/deictic_depth
+	PYTHONPATH= PYTHONNOUSERSITE=1 $(EXPORT_PY) -m data_pipeline.injection.augment --src deictic_depth \
+		--methods eye_tip_2d,eye_tip_rgbd
+endif
+	$(MAKE) injection-annotate
+	cd $(MIX_DIR) && tar -cf ../injection_mix.tar deictic deictic_* rxr rxr_replay.json rxr_eval.json \
+		rxr_report.json injection_summary.json injection_analysis.json
+	@echo "-> $(DATA_DIR)/injection_mix.tar: copy to aberdeen, untar into data/navila_mix, then make injection-train"
+
+# Aberdeen: the study's training and evaluation (training/jobs/injection.sh; METHODS=, SEEDS=, SRC=, PREFIX=)
+injection-check: ## On aberdeen: the method sets are comparable and RxR is English-only
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh check
+injection-train: ## On aberdeen: every method x SEEDS (default 0), skipping finished runs
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh train
+injection-eval: ## On aberdeen: base zero-shot per method + every adapter on its own input + RxR
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh eval
+injection-report: ## On aberdeen: the comparison -> ../runs/$(or $(PREFIX),inj)-report/report.md, top2.txt
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/injection.sh report
+
+# --- training on aberdeen, the ENTC server (docs/finetune_plan.md) ---------------
+# No Docker or root there: everything goes next to this repo (miniforge3/, NaVILA/, models/, runs/).
+# Without make, run the two scripts directly.
+train-setup: ## On aberdeen: one-time setup next to the repo (Miniforge env, NaVILA fork, base model)
+	bash training/envs/aberdeen_setup.sh
+
+train: ## On aberdeen: LoRA fine-tuning on DATA_DIR/navila_mix (CHECK=1 data check, SMOKE=1 20 steps; RUN=, EPOCHS=, GPUS=)
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/aberdeen_lora.sh
+
+train-eval: ## On aberdeen: base model vs the adapter -> the run folder's eval/ (RUN=, GPU=, ARGS="--limit 2")
+	MIX=$(abspath $(DATA_DIR))/navila_mix bash training/jobs/aberdeen_eval.sh
+
 # --- live demo: venue laptop + remote GPU (docs/runbooks/live-demo.md) -------
 demo-gpu: ## Live demo, workstation: NaVILA server for the venue laptop, over Tailscale
 	@ip=$$(tailscale ip -4 2>/dev/null | head -1); port=$$(grep -oP '^NAVILA_PORT=\K[0-9]+' .env 2>/dev/null || echo 8000); \
@@ -254,8 +338,3 @@ pi-shell: ## On the Pi: shell in the running camera container (ros2 topic hz ...
 bag2ep: ## [step 5] Bag -> canonical episodes (BAG=...)
 	@echo "bag2ep: not implemented yet (build step 5)"; exit 1
 
-export: ## [step 8] Episodes -> NaVILA training format
-	@echo "export: not implemented yet (build step 8)"; exit 1
-
-train-submit: ## [step 9] Submit LoRA training (TARGET=aberdeen|sg)
-	@echo "train-submit: not implemented yet (build step 9)"; exit 1
