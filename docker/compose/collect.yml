@@ -1,8 +1,9 @@
 # Mode overlay for `make collect` (with ros.yml): Go2 bridge + joystick teleop, and the recorder.
-# Mic STT runs unless STT=false. Camera topics come from the Pi.
+# Mic STT runs unless STT=false. GESTURE=true adds hand-gesture driving on the Go2 camera
+# (go2_gesture). Camera topics come from the Pi.
 services:
   bringup:
-    command: ros2 launch deictic_bringup bringup.launch.py mode:=collect stt:=${STT:-true} voice:=${VOICE:-false}
+    command: ros2 launch deictic_bringup bringup.launch.py mode:=collect stt:=${STT:-true} mic:=${MIC:-dji} voice:=${VOICE:-false} speaker:=${SPEAKER:-true} gesture:=${GESTURE:-false} orbbec:=${ORBBEC:-true}
 
   # Terminal data collection, one bag per episode (ros_ws/src/recorder/recorder/collect.py).
   # Interactive: `make collect` runs it in the foreground after starting bringup; `up` never starts it.

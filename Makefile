@@ -17,11 +17,28 @@ export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 DATA_DIR := $(or $(shell grep -oP '^DATA_DIR=\K\S+' .env 2>/dev/null),./data)
 
+# CAMERA=go2|orbbec (.env or the command line) picks what NaVILA and the dashboard see:
+#   go2     the Go2's front camera (camera/image_raw); the Orbbec decoder is off, the Pi isn't needed
+#   orbbec  the Orbbec on the Pi (orbbec/color/image_decoded)
+# Unset: NAVILA_CAMERA_TOPIC from .env, as before. Exported, so it beats .env inside compose.
+CAMERA ?= $(shell grep -oP '^CAMERA=\K\S+' .env 2>/dev/null)
+ifeq ($(CAMERA),go2)
+export NAVILA_CAMERA_TOPIC := camera/image_raw
+export ORBBEC := false
+export DASHBOARD_CAMERA := camera/image_raw
+else ifeq ($(CAMERA),orbbec)
+export NAVILA_CAMERA_TOPIC := orbbec/color/image_decoded
+export ORBBEC := true
+export DASHBOARD_CAMERA := orbbec/color/image_raw/compressed
+else ifneq ($(CAMERA),)
+$(error CAMERA must be go2 or orbbec, not '$(CAMERA)')
+endif
+
 .PHONY: help setup build build-ros build-navila collect infer navila-server down ros-shell \
-        instruct navila-stop robot-stop calibrate stt-echo say voice-preset \
-        demo-gpu demo-site navila-health build-pi pi-up pi-down pi-logs pi-shell \
-        logs preview orbbec-view \
-        demo-site demo-gpu bag2ep export train-submit
+        instruct navila-stop robot-stop trick calibrate stt-echo say voice-preset \
+        demo-gpu demo-site navila-health build-pi pi-volume pi-up pi-down pi-logs pi-shell \
+        logs preview orbbec-view dashboard navila-probe bag2ep export train-submit mic-check \
+        streamvln-setup streamvln-habitat synth-setup synth-assets synth-episode synth-plan synth-run synth-pause synth-summary
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -44,7 +61,7 @@ build-navila: ## Build the NaVILA CUDA image
 	$(STACK_NAVILA) build navila_server
 
 # --- run ---------------------------------------------------------------------
-collect: ## Collect data: starts bringup (Go2, mic) if needed, then the terminal recorder, one bag per episode
+collect: mic-check ## Collect data: starts bringup (Go2, mic) if needed, then the terminal recorder, one bag per episode
 	@mkdir -p $(DATA_DIR)/sessions
 	$(STACK_COLLECT) up -d bringup
 	$(STACK_COLLECT) run --rm recorder
@@ -52,7 +69,8 @@ collect: ## Collect data: starts bringup (Go2, mic) if needed, then the terminal
 logs: ## Follow the bringup logs (Go2 bridge, STT) while `make collect` runs, in a second terminal
 	$(STACK_COLLECT) logs -f --tail 50 bringup
 
-infer: ## Inference stack: Go2 bridge + teleop + NaVILA (dry run; MOTION=1 to move)
+infer: mic-check ## Inference stack: Go2 bridge + teleop + NaVILA (dry run; MOTION=1 to move)
+	@mkdir -p data/voice  # the dashboard keeps Roxy's voice here (yours, not root's)
 	NAVILA_MOTION=$(if $(MOTION),true,false) $(STACK_INFER) up
 
 instruct: ## Send NaVILA an instruction while `make infer` runs: TEXT="walk to the door"
@@ -77,9 +95,34 @@ robot-stop: ## Send the robot Unitree's StopMove directly (any running stack)
 	$(STACK_INFER) exec bringup /entrypoint.sh ros2 topic pub --once -w 1 /webrtc_req \
 		go2_interfaces/msg/WebRtcReq "{topic: 'rt/api/sport/request', api_id: 1003, parameter: '', priority: 1}"
 
+trick: ## Make Roxy do a trick (any running stack): NAME=sit|stand_up|hello|dance|... (ros_ws/src/tricks)
+	@test -n "$(NAME)" || { echo 'usage: make trick NAME=sit   (names: ros_ws/src/tricks/tricks/catalog.py)'; exit 1; }
+	$(STACK_COLLECT) exec bringup /entrypoint.sh ros2 topic pub --once -w 1 \
+		/voice/trick std_msgs/msg/String "{data: $(NAME)}"
+
 calibrate: ## Measure the robot's real turn rates (with `make collect`; FORWARD=1 also walks)
 	$(STACK_COLLECT) exec bringup /entrypoint.sh ros2 run navila_node calibrate_motion \
 		--ros-args -p forward:=$(if $(FORWARD),true,false)
+
+# The laptop's jack and built-in mic are one sound card (PCH, CS8409): it records from the jack only
+# while it detects a mic plugged in there ('Mic Jack' on), which needs a TRRS plug (3 rings).
+# The DJI receiver's camera cable is TRS (2 rings): the laptop sees headphones and keeps its own mic.
+mic-check: ## Which mic speech-to-text will hear (MIC=dji|jack|builtin; runs before every stack)
+	@mic=$${MIC:-$$(grep -oP '^MIC=\K\S+' .env 2>/dev/null)}; mic=$${mic:-dji}; \
+	jack=$$(amixer -c PCH cget iface=CARD,name='Mic Jack' 2>/dev/null | grep -oP ': values=\K\w+'); \
+	case $$mic in \
+	dji) if arecord -l 2>/dev/null | grep -qi 'MINI'; then echo "Mic: DJI receiver on USB"; \
+	     else echo "Mic: MIC=dji but no DJI receiver on USB. On the audio jack? Set MIC=jack in .env."; \
+	          echo "     Until then speech-to-text uses the default mic (the laptop's)."; fi ;; \
+	jack) if [ "$$jack" = on ]; then amixer -q -c PCH sset Mic 0dB 2>/dev/null; \
+	      echo "Mic: DJI receiver on the audio jack (the laptop detects a mic there)"; \
+	      else echo "Mic: MIC=jack but the laptop detects no mic in the jack$${jack:+ (Mic Jack: $$jack)}:"; \
+	           echo "     the DJI cable is TRS (2 rings), so the laptop sees headphones. Use a TRS-to-TRRS"; \
+	           echo "     cable or adapter (3 rings), or the receiver's USB-C (MIC=dji)."; \
+	           echo "     Until then speech-to-text hears the laptop's built-in mic."; fi ;; \
+	builtin) echo "Mic: the laptop's built-in mic" ;; \
+	*) echo "MIC must be dji, jack or builtin, not '$$mic'"; exit 1 ;; \
+	esac
 
 stt-echo: ## Print what the mic hears (stt/transcript) while collect / infer runs
 	$(STACK_COLLECT) exec bringup /entrypoint.sh ros2 topic echo /stt/transcript std_msgs/msg/String
@@ -89,8 +132,8 @@ say: ## Make Roxy speak through the Pi speaker (VOICE=true): TEXT="Ruh-roh, hell
 	$(STACK_COLLECT) exec bringup /entrypoint.sh ros2 topic pub --once -w 1 \
 		/voice/say std_msgs/msg/String "{data: \"$(TEXT)\"}"
 
-voice-preset: ## Switch Roxy's voice while it runs (VOICE=true): PRESET=scooby|robot
-	@test -n "$(PRESET)" || { echo 'usage: make voice-preset PRESET=robot'; exit 1; }
+voice-preset: ## Switch Roxy's voice while it runs (VOICE=true): PRESET=scooby|robot|poppy-bright|... (or the dashboard's Voice tab)
+	@test -n "$(PRESET)" || { echo 'usage: make voice-preset PRESET=robot   (names: ros_ws/src/voice/voice/voice_library.py)'; exit 1; }
 	$(STACK_COLLECT) exec bringup /entrypoint.sh ros2 param set /tts_node voice_preset $(PRESET)
 
 orbbec-view: ## Watch the Pi's Orbbec colour feed in a browser, with its FOV (http://localhost:8090; PORT=...)
@@ -112,15 +155,78 @@ demo-gpu: ## Live demo, workstation: NaVILA server for the venue laptop, over Ta
 	echo "On the laptop, in .env: NAVILA_SERVER_URL=http://$${ip:-TAILSCALE_IP}:$$port"
 	$(STACK_NAVILA) up
 
-demo-site: ## Live demo, venue laptop: Go2 bridge, joystick, mic + voice, NaVILA via the workstation (MOTION=1 to move)
-	@grep -qE '^NAVILA_SERVER_URL=http://(127\.0\.0\.1|localhost)' .env \
-		&& { echo "NAVILA_SERVER_URL in .env points at this machine: set it to the workstation (make demo-gpu prints it)"; exit 1; } || true
+demo-site: mic-check ## Live demo, venue laptop: Go2 bridge, joystick, mic + voice, NaVILA via the workstation (MOTION=1 to move)
+	@# A local URL is fine through an SSH tunnel (ssh -N -L 8000:127.0.0.1:8000 <server>), as long as it answers
+	@url=$$(grep -oP '^NAVILA_SERVER_URL=\K\S+' .env); \
+	if echo "$$url" | grep -qE '^http://(127\.0\.0\.1|localhost)' && ! curl -fsS --max-time 5 "$$url/health" >/dev/null; then \
+		echo "NAVILA_SERVER_URL ($$url) points at this machine and nothing answers there:"; \
+		echo "  open the SSH tunnel to the GPU server, or set the workstation's URL (make demo-gpu prints it)"; exit 1; fi
+	@echo "Dashboard: http://localhost:$$(grep -oP '^DASHBOARD_PORT=\K[0-9]+' .env 2>/dev/null || echo 8080)"
+	@mkdir -p data/voice  # the dashboard keeps Roxy's voice here (yours, not root's)
 	NAVILA_MOTION=$(if $(MOTION),true,false) $(STACK_SITE) up
+
+navila-probe: ## Which camera view makes NaVILA go forward? Asks it about the live frame many ways (nothing moves)
+	@mkdir -p data/probe
+	$(STACK_SITE) run --rm --no-deps -T -u $$(id -u):$$(id -g) -e HOME=/tmp \
+		-v $(CURDIR)/scripts:/deictic/scripts:ro -v $(CURDIR)/data:/deictic/data \
+		bringup python3 /deictic/scripts/navila_probe.py
+
+dashboard: ## Live dashboard on its own, next to a running stack (http://localhost:8080; MOTION=1 if it moves)
+	@mkdir -p data/voice  # the dashboard keeps Roxy's voice here (yours, not root's)
+	NAVILA_MOTION=$(if $(MOTION),true,false) $(STACK_SITE) up -d dashboard
+	@echo "Dashboard: http://localhost:$$(grep -oP '^DASHBOARD_PORT=\K[0-9]+' .env 2>/dev/null || echo 8080)"
 
 navila-health: ## Check the NaVILA server answers at NAVILA_SERVER_URL (run on the laptop)
 	@url=$$(grep -oP '^NAVILA_SERVER_URL=\K\S+' .env); \
 	curl -fsS --max-time 5 "$$url/health" && echo "  <- NaVILA server OK at $$url" \
-		|| { echo "NaVILA server not reachable at $$url (make demo-gpu running? Tailscale up on both?)"; exit 1; }
+		|| { echo "NaVILA server not reachable at $$url (server running? Tailscale up on both, or the SSH tunnel open?)"; exit 1; }
+
+# --- StreamVLN (eval/streamvln; conda env, not Docker) --------------------------
+STREAMVLN_PY = $(shell conda info --base 2>/dev/null)/envs/$(or $(STREAMVLN_ENV),streamvln)/bin/python
+SPLIT ?= val_seen_17DRP
+QUANT ?= 8bit
+
+streamvln-setup: ## StreamVLN: conda env + Habitat 0.2.4, upstream clone, real-world checkpoint (~16 GB), free MP3D scene
+	bash eval/streamvln/setup_env.sh
+
+streamvln-habitat: ## StreamVLN in Habitat R2R: SPLIT=val_seen_17DRP|train_17DRP QUANT=8bit|4bit|bf16 VIDEO=1 FRESH=1 ARGS="..."
+	PYTHONNOUSERSITE=1 $(STREAMVLN_PY) eval/streamvln/habitat_eval.py --split $(SPLIT) --quant $(QUANT) \
+		$(if $(VIDEO),--save_video) $(if $(FRESH),--fresh) $(ARGS)
+
+# --- Synthetic pointing episodes (data_pipeline/synthetic; Isaac Sim 5.1 + Isaac Lab, conda env) ---------
+SYNTH_ENV ?= env_isaaclab
+ISAACLAB_DIR ?= $(HOME)/IsaacLab
+SYNTH_DATA_DIR := $(or $(DATA_DIR),$(shell grep -oP '^DATA_DIR=\K\S+' .env 2>/dev/null),./data)
+SYNTH_OUT ?= $(SYNTH_DATA_DIR)/synthetic/SYN-v1
+SYNTH_PY = $$(conda info --base)/envs/$(SYNTH_ENV)/bin/python
+SYNTH_ISAAC = source $$(conda info --base)/etc/profile.d/conda.sh && conda activate $(SYNTH_ENV) && \
+	$(ISAACLAB_DIR)/isaaclab.sh -p
+
+synth-setup: ## Synthetic data: the bag writer's pure-Python deps (mcap) into data_pipeline/synthetic/.deps
+	$(SYNTH_PY) -m pip install --no-user --target data_pipeline/synthetic/.deps mcap mcap-ros2-support
+
+synth-assets: ## Synthetic data, once: props (Poly Haven + NVIDIA) + MP3D scan -> USD, catalog; storey caches
+	$(SYNTH_ISAAC) data_pipeline/synthetic/prepare_assets.py
+	$(SYNTH_PY) data_pipeline/synthetic/scene_prep.py
+
+synth-episode: ## One episode in the GUI: CATEGORY=core|long_horizon|ambiguity|no_pointing ENV= SEED= | SPEC=spec.json; HEADLESS=1
+	$(SYNTH_ISAAC) data_pipeline/synthetic/run_episode.py $(if $(SPEC),--spec $(SPEC)) \
+		$(if $(CATEGORY),--category $(CATEGORY)) $(if $(ENV),--env $(ENV)) --seed $(or $(SEED),0) \
+		$(if $(HEADLESS),--headless,--realtime --keep_open) $(ARGS)
+
+synth-plan: ## Plan the dataset (all specs, chunks) into SYNTH_OUT (SCALE=1.0 = the sim targets, ~6,300 episodes)
+	$(SYNTH_PY) data_pipeline/synthetic/generate.py plan --out $(SYNTH_OUT) --scale $(or $(SCALE),1.0)
+
+synth-run: ## Generate the planned episodes headless, resumable (WORKERS=2); keeps the machine awake while it runs
+	systemd-inhibit --what=sleep:idle --why="synthetic data generation" \
+		$(SYNTH_PY) data_pipeline/synthetic/generate.py run --out $(SYNTH_OUT) --workers $(or $(WORKERS),2)
+
+synth-pause: ## Pause synth-run: each worker finishes its current episode and exits (resume: make synth-run)
+	touch $(SYNTH_OUT)/PAUSE
+	@echo "pausing: workers stop after their current episode (~1 min); watch: nvidia-smi"
+
+synth-summary: ## Counts + README of the synthetic dataset (SYNTH_OUT)
+	$(SYNTH_PY) data_pipeline/synthetic/generate.py summary --out $(SYNTH_OUT)
 
 # --- Pi (run these on the Pi; robot/pi/README.md) ------------------------------
 build-pi: ## On the Pi: build the Pi image (arm64 Humble + Orbbec driver)
@@ -135,6 +241,11 @@ pi-down: ## On the Pi: stop the camera container
 
 pi-logs: ## On the Pi: follow the camera container's logs
 	$(STACK_PI) logs -f pi
+
+pi-volume: ## On the Pi: speaker boost in dB past the card's max, while it runs: GAIN=8 (lasting: roxy.yaml)
+	@test -n "$(GAIN)" || { echo 'usage: make pi-volume GAIN=8   (0 = no boost; ~12+ distorts)'; exit 1; }
+	amixer -q -c Device sset Speaker 100% unmute
+	$(STACK_PI) exec pi /entrypoint.sh ros2 param set /speaker_node gain_db $$(printf '%.1f' $(GAIN))
 
 pi-shell: ## On the Pi: shell in the running camera container (ros2 topic hz ...)
 	$(STACK_PI) exec pi /entrypoint.sh bash

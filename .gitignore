@@ -59,6 +59,7 @@ install/
 log/
 
 # Python
+data_pipeline/synthetic/.deps/
 __pycache__/
 *.py[cod]
 *.egg-info/

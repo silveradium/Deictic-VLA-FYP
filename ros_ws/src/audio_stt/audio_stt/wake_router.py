@@ -3,7 +3,10 @@
   "Hey Roxy, walk to the door and stop"  -> navila/instruction "walk to the door and stop"
   "Hey Roxy" ... "go over there"         -> the next sentence (within followup_window s) is the request
   "Stop!" (wake phrase or not)           -> navila/instruction "stop" at once
+  "Hi Roxy" / "Hello Roxy" alone        -> stt/request "hi" (with voice: Gemini waves back), and
+                                           the next sentence is still the request
   anything else                          -> ignored
+  stt/typed (the dashboard's text box)   -> a request as is, no wake phrase ("stop" stops)
 
 Requests are forwarded word for word: deictic words ("there", "that one") must reach NaVILA as
 spoken, because the model pairs them with the pointing gesture. stt/request carries the same text
@@ -37,6 +40,7 @@ class WakeRouter(Node):
         names = p("wake_names", ["roxy", "roxie", "roxi", "rocksy", "roxey"]).value
         loose = p("wake_names_loose", ["rocky", "foxy", "proxy", "rox", "rocks"]).value
         self.stop_words = set(p("stop_words", ["stop", "halt", "freeze"]).value)
+        self.greetings = set(p("greet_prefixes", ["hi", "hello"]).value)  # alone: a "hi" request
         self.window = p("followup_window", 8.0).value
         self.forward = p("forward_to_navila", True).value
 
@@ -51,6 +55,7 @@ class WakeRouter(Node):
         self.request_pub = self.create_publisher(String, "stt/request", 10)
         self.instruction_pub = self.create_publisher(String, "navila/instruction", 10)
         self.create_subscription(String, "stt/transcript", self.on_transcript, 10)
+        self.create_subscription(String, "stt/typed", self.on_typed, 10)
         self.create_subscription(Bool, "stt/mute", self.on_mute, LATCHED)
         self.get_logger().info(
             f"waiting for 'Hey Roxy, ...'; requests {'go' if self.forward else 'do not go'} "
@@ -82,13 +87,33 @@ class WakeRouter(Node):
         self.deadline = 0.0
 
         if not words:
-            self.get_logger().info("wake phrase alone: the next sentence is the request")
             self.deadline = time.monotonic() + self.window
-            self.request_pub.publish(String(data=""))
+            greeting = match is not None and re.match(r"[a-z']+", match.group(0).lower()).group(0) in self.greetings
+            self.get_logger().info(f"wake phrase alone{' (a greeting)' if greeting else ''}: "
+                                   "the next sentence is the request")
+            self.request_pub.publish(String(data="hi" if greeting else ""))  # never to navila
             return
 
+        self.send(request)
+
+    def on_typed(self, msg):
+        """Typed on the dashboard (a noisy hall): already addressed to Roxy, no wake phrase needed.
+        A typed "Hey Roxy, ..." loses it, as when spoken: NaVILA should see only the instruction."""
+        text = msg.data.strip()
+        match = self.wake_re.match(text)
+        if match:
+            text = text[match.end():].strip(" ,.!?;:-")
+        words = re.findall(r"[a-z']+", text.lower())
+        if words and words[0] in self.stop_words:
+            self.get_logger().info(f"stop (typed): {text!r}")
+            self.instruction_pub.publish(String(data="stop"))
+        elif words:
+            self.deadline = 0.0
+            self.send(text, typed=True)
+
+    def send(self, request, typed=False):
         request = request.strip(" ,.!?;:-")
-        self.get_logger().info(f"request: {request!r}")
+        self.get_logger().info(f"request{' (typed)' if typed else ''}: {request!r}")
         self.request_pub.publish(String(data=request))
         if self.forward:
             self.instruction_pub.publish(String(data=request))
