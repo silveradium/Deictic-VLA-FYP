@@ -58,11 +58,11 @@ class NaVIDA:
 
 
 class StreamVLN:
-    def __init__(self, model_path, adapter, device, siglip, streamvln_dir):
+    def __init__(self, model_path, adapter, device, siglip, streamvln_dir, bits=16):
         import streamvln_lora as sl
         sl.setup_paths(streamvln_dir)
         self.sl = sl
-        self.model, self.tokenizer, self.processor = sl.load_model(model_path, siglip, bits=16, device=device)
+        self.model, self.tokenizer, self.processor = sl.load_model(model_path, siglip, bits=bits, device=device)
         if adapter:
             from peft import PeftModel
             self.model = PeftModel.from_pretrained(self.model, str(adapter))
