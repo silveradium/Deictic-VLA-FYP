@@ -14,7 +14,7 @@ The history is what navila_node gives NaVILA at inference, built by the same rul
   - the frame at t_go,
   - then one frame per 25 cm / 15 degree unit, taken when odometry says the unit was completed
     (as in NaVILA's data, checked in mix_navila.ipynb step 1).
-Frames are squared like navila_node.to_navila_view (OpenCV, image_mode, 512 px).
+Frames are squared like navila_node.to_navila_view (OpenCV, orbbec_cut_bottom, image_mode, 512 px).
 
 Odometry arrives seconds later than the camera frames (data_pipeline/real/sync.py): it is moved onto
 the camera's clock first, per episode, or every frame would show the robot later than its label says.
@@ -67,7 +67,7 @@ import cv2
 import numpy as np
 
 from data_pipeline.export.navila_data import units
-from data_pipeline.real.navila_input import MAX_GAP_S, load_params, pick_gesture
+from data_pipeline.real.navila_input import MAX_GAP_S, kept_rows, load_params, pick_gesture
 from data_pipeline.real.odom_actions import (STOP, TURN_LEFT, TURN_RIGHT, Action, merge_units, odom_to_units,
                                              wrap_deg)
 from data_pipeline.real.path_stats import path_stats
@@ -110,9 +110,11 @@ def read_bag(bag_dir: Path):
     return frames, odom
 
 
-def navila_view(jpeg: bytes, image_mode: str, size: int = VIEW_SIZE) -> np.ndarray:
-    """JPEG -> square RGB frame, as navila_node.to_navila_view does it at inference."""
+def navila_view(jpeg: bytes, image_mode: str, cut_bottom: float = 0.0, size: int = VIEW_SIZE) -> np.ndarray:
+    """JPEG -> square RGB frame, as navila_node.to_navila_view does it at inference (Orbbec frames:
+    cut_bottom of the rows off the bottom first, the robot's dome)."""
     rgb = cv2.cvtColor(cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+    rgb = rgb[: kept_rows(rgb.shape[0], cut_bottom)]
     if image_mode == "crop":
         h, w = rgb.shape[:2]
         s = min(h, w)
@@ -310,11 +312,11 @@ def records(plan: Plan, stop_repeat: int) -> list[dict]:
     return out
 
 
-def write_frames(plan: Plan, frames_dir: Path, image_mode: str):
+def write_frames(plan: Plan, frames_dir: Path, image_mode: str, cut_bottom: float = 0.0):
     d = Path(frames_dir) / plan.uid
     d.mkdir(parents=True, exist_ok=True)
     for p, jpeg in enumerate(plan.history):
-        bgr = cv2.cvtColor(navila_view(jpeg, image_mode), cv2.COLOR_RGB2BGR)
+        bgr = cv2.cvtColor(navila_view(jpeg, image_mode, cut_bottom), cv2.COLOR_RGB2BGR)
         if plan.flipped:
             bgr = cv2.flip(bgr, 1)
         cv2.imwrite(str(d / f"{p:04d}.jpg"), bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])
@@ -393,7 +395,7 @@ def export_episodes(ep_dirs, out_dir: Path, params: dict, target_stop_share: flo
     for split, ps in splits.items():
         recs = []
         for p in sorted(ps, key=lambda p: p.uid):
-            write_frames(p, out_dir / "frames", params["image_mode"])
+            write_frames(p, out_dir / "frames", params["image_mode"], params["orbbec_cut_bottom"])
             recs += records(p, repeat if split == "train" else 1)
         with open(out_dir / f"{split}.json", "w") as f:
             json.dump(recs, f)

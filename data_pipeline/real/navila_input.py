@@ -5,6 +5,9 @@ fine-tuned with one setting expects the same at inference, so change them only t
 re-export (and re-train). navila_node can't import this module (data_pipeline is not in its
 container) and repeats the rules: navila_node.to_navila_view and NavilaNode.gesture_frames.
 
+- orbbec_cut_bottom: fraction of rows cut off the bottom of every Orbbec frame before it is squared
+  (the robot's own grey dome is in the bottom ~quarter). Applied first, then image_mode, at inference
+  and in every export, so a model never sees a different view than it was trained on.
 - image_mode: NaVILA squares every frame. crop = centre square, squash = whole frame squeezed. With
   crop, a person pointing near the side of the frame is cut off (make preview draws the box).
 - Pointing frames: the gesture is made while the instruction is given, before Roxy moves, but NaVILA's
@@ -21,12 +24,12 @@ from bisect import bisect_left
 from pathlib import Path
 
 ROXY_YAML = Path(__file__).resolve().parents[2] / "configs" / "robots" / "roxy.yaml"
-DEFAULTS = {"image_mode": "crop", "gesture_frames": 4, "gesture_window_s": 3.0}  # = navila_node's
+DEFAULTS = {"image_mode": "crop", "orbbec_cut_bottom": 0.0, "gesture_frames": 4, "gesture_window_s": 3.0}  # = navila_node's
 MAX_GAP_S = 0.5  # no frame this close to a target time (camera gap, recording not started): skipped
 
 
 def load_params(path: Path = ROXY_YAML) -> dict:
-    """image_mode, gesture_frames, gesture_window_s from roxy.yaml; DEFAULTS for keys not set there."""
+    """image_mode, orbbec_cut_bottom, gesture_frames, gesture_window_s from roxy.yaml; DEFAULTS for keys not set there."""
     import yaml
 
     node = (yaml.safe_load(Path(path).read_text()) or {}).get("navila_node", {}).get("ros__parameters", {})
@@ -52,9 +55,15 @@ def pick_gesture(times, t_end: float, window_s: float, n: int) -> list[int]:
     return picked
 
 
-def crop_box(width: int, height: int, image_mode: str) -> tuple[float, float, float, float]:
-    """(left, top, width, height) of the part of a frame NaVILA keeps, as fractions of the frame."""
+def kept_rows(height: int, cut_bottom: float) -> int:
+    """Rows left after cutting cut_bottom of the frame off the bottom (navila_node.to_navila_view)."""
+    return int(round(height * (1 - cut_bottom))) if cut_bottom > 0 else height
+
+
+def crop_box(width: int, height: int, image_mode: str, cut_bottom: float = 0.0) -> tuple[float, float, float, float]:
+    """(left, top, width, height) of the part of a frame NaVILA keeps, as fractions of the whole frame."""
+    h = kept_rows(height, cut_bottom)
     if image_mode != "crop":
-        return 0.0, 0.0, 1.0, 1.0
-    s = min(width, height)
-    return (width - s) / 2 / width, (height - s) / 2 / height, s / width, s / height
+        return 0.0, 0.0, 1.0, h / height
+    s = min(width, h)
+    return (width - s) / 2 / width, (h - s) // 2 / height, s / width, s / height

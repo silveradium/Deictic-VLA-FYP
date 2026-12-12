@@ -26,9 +26,13 @@ navila_node:
     # NaVILA squares every frame (trained on 90 deg HFOV): crop = center square (~55 deg of the Orbbec's 69),
     # squash = full width stretched, pad = full width letterboxed. `make navila-probe` compares them
     image_mode: crop
-    # The Orbbec sees the robot's grey dome in the bottom ~quarter of every frame; with it NaVILA
-    # ignored the instruction and only turned (2026-10-18, scripts/navila_probe.py). Cut it off.
-    orbbec_cut_bottom: 0.28
+    # Fraction of rows cut off the bottom of Orbbec frames (the robot's grey dome, bottom ~quarter).
+    # Untuned NaVILA ignored the instruction and only turned with the dome in view (2026-10-18,
+    # scripts/navila_probe.py; 0.28 removes it), but 0.28 narrows the crop from 55 to 41 deg HFOV.
+    # Kept at 0: the deictic exports and fine-tuned checkpoints were trained with the dome in view.
+    # The export (data_pipeline/real/navila_input.py) applies this too: change it only with a
+    # re-export and re-train.
+    orbbec_cut_bottom: 0.0
     # Pointing frames at the front of NaVILA's history when an instruction arrives: the frames nearest
     # gesture_frames times over the gesture_window_s s before it (0 = off). Training data is exported
     # with these same values and image_mode (data_pipeline/real/navila_input.py): change them together

@@ -35,6 +35,7 @@ import numpy as np
 import yaml
 
 from data_pipeline.injection import draw, geometry as G, text as T
+from data_pipeline.real.navila_input import load_params
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = REPO / "configs" / "injection.yaml"
@@ -75,7 +76,9 @@ def load_config(path: Path = CONFIG) -> dict:
 
 def intrinsics(cfg: dict) -> G.Intrinsics:
     c = cfg["camera"]
-    return G.Intrinsics(c["fx"], c["fy"], c["cx"], c["cy"], c["width"], c["height"]).square_crop(512)
+    # the same dome cut as the export and navila_node (configs/robots/roxy.yaml), or overlays land off target
+    cut = load_params()["orbbec_cut_bottom"]
+    return G.Intrinsics(c["fx"], c["fy"], c["cx"], c["cy"], c["width"], c["height"]).square_crop(512, cut)
 
 
 def no_gesture_uids(folder: Path) -> set[str]:

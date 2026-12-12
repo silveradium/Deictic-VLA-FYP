@@ -180,7 +180,7 @@ def analyse(ep_dir: Path, out: Path, discarded: bool, params: dict):
     first_input, crop = [], None
     if frames:
         size = jpeg_size(frames[0][1])
-        crop = crop_box(*size, params["image_mode"]) if size else None
+        crop = crop_box(*size, params["image_mode"], params["orbbec_cut_bottom"]) if size else None
         times = [t for t, _ in frames]
         n = params["gesture_frames"]
         pointing = pick_gesture(times, t_go, params["gesture_window_s"], n)
