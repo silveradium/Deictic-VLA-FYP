@@ -44,6 +44,8 @@ from collections import Counter, defaultdict
 from multiprocessing import Pool
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 FORWARD, LEFT, RIGHT, STOP = 1, 2, 3, 0      # StreamVLN / Habitat action ids
 FORWARD_UNIT_M, TURN_UNIT_DEG = 0.25, 15.0
@@ -95,6 +97,41 @@ def cancel_opposite_turns(units):
     return out
 
 
+def relabel_detour(units, poses, rec, radius: float = 0.35):
+    """SYN-v3 recovery episodes: the robot was sent off the route on purpose (p -> q, taxonomy.add_detour). Every
+    step that starts between reaching p and reaching q is relabelled with the expert's move from the state it
+    starts in: turn toward the rejoin point R until the heading is within half a turn unit, else forward. The
+    frames stay as driven (the off-course views), only the labels change - DAgger-style, as StreamVLN's own
+    correction data. Returns (units, n_changed, (t_p, t_q))."""
+    P, Q, R = (np.asarray(rec[k], float)[:2] for k in ("p", "q", "rejoin"))
+    T = np.array([r[0] for r in poses])
+    XY = np.array([(r[1], r[2]) for r in poses])
+
+    def first_near(pt, after):
+        d = np.linalg.norm(XY - pt, axis=1)
+        ok = np.nonzero((T >= after) & (d <= radius))[0]
+        if len(ok):
+            return float(T[ok[0]])
+        later = np.nonzero(T >= after)[0]
+        return float(T[later[np.argmin(d[later])]])
+
+    t_p = float(T[0]) if rec.get("at_start") else first_near(P, T[0])
+    t_q = first_near(Q, t_p)
+    starts = [float(T[0])] + [t for _, t in units[:-1]]
+    out, n = [], 0
+    for (a, t_end), t0 in zip(units, starts):
+        if t_p <= t0 < t_q:
+            k = min(int(np.searchsorted(T, t0)), len(T) - 1)
+            _, x, y, yaw = poses[k]
+            err = wrap_deg(math.degrees(math.atan2(R[1] - y, R[0] - x)) - yaw)
+            e = LEFT if err >= TURN_UNIT_DEG / 2 else RIGHT if err < -TURN_UNIT_DEG / 2 else FORWARD
+            n += e != a
+            out.append((e, t_end))
+        else:
+            out.append((a, t_end))
+    return out, n, (t_p, t_q)
+
+
 def replay(start, units):
     """Where a Habitat agent doing these discrete actions from the start pose ends up: (x, y, yaw_deg)."""
     x, y, yaw = start
@@ -117,6 +154,8 @@ def read_jpegs(mcap_path: Path) -> dict:
 
 
 def subset_of(split: str, category: str, response: str) -> str:
+    if split == "train" and category == "ambiguity_pairs":     # SYN-v2: evaluation pairs in training houses
+        return "heldout_pairs/" + category
     if split == "train" and response == "ask":
         return "heldout_ask/" + category
     return f"{split}/{category}"
@@ -183,7 +222,14 @@ def convert(job) -> dict:
                 written[fi] = dst
 
         start = poses[0]
-        ex, ey, eyaw = replay((start[1], start[2], start[3]), units)
+        ex, ey, eyaw = replay((start[1], start[2], start[3]), units)    # as driven (before any relabelling)
+        rec_meta = None
+        spec_f = ep_dir / "spec.json"
+        rec = json.loads(spec_f.read_text()).get("recovery") if category == "recovery" and spec_f.exists() else None
+        if rec:
+            units, n_changed, (t_p, t_q) = relabel_detour(units, poses, rec)
+            rec_meta = dict(rec, n_relabelled=n_changed, detour_t_s=[round(t_p, 2), round(t_q, 2)],
+                            n_steps_in_detour=sum(t_p <= t0 < t_q for t0 in [poses[0][0]] + [t for _, t in units[:-1]]))
         res = gt["result"]
         end_err = math.hypot(ex - poses[-1][1], ey - poses[-1][2])
         yaw_err = abs(wrap_deg(eyaw - poses[-1][3]))
@@ -211,7 +257,7 @@ def convert(job) -> dict:
                 "episode_id": vid, "source": str(ep_dir), "split": split, "category": category,
                 "condition": tax["condition"], "target_class": tax.get("target_class"), "block": tax["block"],
                 "in_view": tax["in_view"], "named": tax["named"], "near": tax["near"], "response": tax["response"],
-                "horizon": tax["horizon"], "env": syn["env"], "character": syn["character"],
+                "horizon": tax["horizon"], "n_legs": tax.get("n_legs"), "env": syn["env"], "character": syn["character"],
                 "question": syn.get("question"), "success": syn.get("success"),
                 "pair_id": pair_id, "pair_member": pair_member,
                 "dist_to_goal_m": round(res.get("dist_to_goal_m", float("nan")), 3),
@@ -220,6 +266,7 @@ def convert(job) -> dict:
                 "frame0_t_s": round(ft[f0], 3), "t_go_s": round(t_go, 3), "frame0_visible": f0_view,
                 "max_lateral_m": round(max_lat, 3), "backward_m": round(backward, 3),
                 "discrete_end_err_m": round(end_err, 3), "discrete_end_yaw_err_deg": round(yaw_err, 1),
+                "recovery": rec_meta,
             },
         }
         done.write_text(json.dumps(entry))
@@ -264,7 +311,8 @@ def main() -> None:
     manifest = [json.loads(l) for l in (src / "manifest.jsonl").open()]
     jobs, per = [], Counter()
     for n, m in enumerate(manifest):
-        ep_dir = src / m["split"] / m["category"] / Path(m["ep_dir"]).name   # works wherever the dataset was moved
+        # works wherever the dataset was moved; the folder can differ from the category (SYN-v3 core_door/, core_near/)
+        ep_dir = src / m["split"] / Path(m["ep_dir"]).parent.name / Path(m["ep_dir"]).name
         key = (m["split"], m["category"])
         if args.limit and per[key] >= args.limit:
             continue
@@ -310,7 +358,8 @@ def main() -> None:
             f.write(json.dumps(r) + "\n")
     (out / "stats.json").write_text(json.dumps(stats, indent=1))
     use = {"train": "fine-tuning", "test": "open-loop evaluation (unseen house)",
-           "heldout_ask": "NOT for training: ask-trigger evaluation"}
+           "heldout_ask": "NOT for training: ask-trigger evaluation",
+           "heldout_pairs": "NOT for training: ambiguity-pair evaluation (training houses)"}
     rows = "\n".join(f"| `{s}/` | {v['episodes']} | {use[s.split('/')[0]]} |" for s, v in stats["subsets"].items())
     (out / "README.md").write_text(README.format(name=out.name, src=src, date=time.strftime("%Y-%m-%d"), rows=rows,
                                                  n_excl=len(excluded)))

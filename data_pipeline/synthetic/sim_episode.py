@@ -483,7 +483,7 @@ class EpisodeSim:
                    "path_m": round(path_m, 3), "displacement_m": round(float(np.hypot(px - p0[0], py - p0[1])), 3),
                    "turned_deg": round(result["turned_deg"], 1), "topics": bag.counts, "t_go": stamp_s(tl["t_go"]),
                    "taxonomy": {k: spec.get(k) for k in ("split", "category", "condition", "target_class", "block",
-                                                          "in_view", "named", "near", "response", "horizon")},
+                                                          "in_view", "named", "near", "response", "horizon", "n_legs")},
                    "synthetic": {"generator": "data_pipeline/synthetic", "env": spec["env"], "scene": spec["scene"],
                                  "character": spec["human"]["character"], "gesture": spec["human"]["gesture"],
                                  "success": result["success"],

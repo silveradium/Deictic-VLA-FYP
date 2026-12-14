@@ -49,6 +49,31 @@ pkill -f "overnight[.]sh"; pkill -f "train_lora[.]py"; pkill -f "eval_openloop[.
 The queue can be restarted: `setsid nohup training/streamvln/overnight.sh >> data/streamvln/overnight.log 2>&1 &`.
 Finished evaluations and a finished run 2 are skipped, and an interrupted run 2 resumes from its last checkpoint.
 
+## Then: SYN-v2 generation (multi-step + ambiguity pairs)
+
+`data_pipeline/synthetic/after_evals_generate.sh` (started ~01:45) waits until both queues above are finished
+and nothing else uses the GPU. Then it generates `data/synthetic/SYN-v2` (planned with
+`generate.py plan --set v2`, 2 workers, ~6-7 h, ~30 GB) and converts it to `data/streamvln/SYN-v2`. Progress
+lines also go to `OVERNIGHT_STATUS.md` (tagged `[SYN-v2]`); details in `data/synthetic/SYN-v2/run.log`,
+`logs/`, `summary.json`.
+
+| category | train | test (unseen house) | what |
+|---|---|---|---|
+| multistep | 800 | 80 | pointed first leg + 1-2 spoken legs: "Go to that chair, then turn left and go to the red stool and stop" |
+| multistep_named | 200 | 20 | the same with a named first leg, person not pointing (plain-instruction baseline) |
+| ambiguity_pairs | 150 pairs | - | clear vs ambiguous twins for the ask-trigger evaluation; training houses, so they go to `heldout_pairs/`, never `train/` |
+
+- **Pause any time** (e.g. to reboot to Windows): `make synth-pause SYNTH_OUT=data/synthetic/SYN-v2`. Workers
+  finish their episode and exit. Resume: `make synth-run SYNTH_OUT=data/synthetic/SYN-v2`; finished episodes
+  are skipped. After a resume, convert with `~/miniconda3/envs/env_isaaclab/bin/python
+  data_pipeline/synthetic/to_streamvln.py data/synthetic/SYN-v2 data/streamvln/SYN-v2`.
+- **How it's built:** `taxonomy.py` `Sampler.sample_multistep` (docstring). Landmarks are props of a category
+  not otherwise in the scene, so "the red stool" is unique. The turn phrase comes from the route at each
+  junction. The robot drives through the earlier stops and stops at the last landmark.
+- **Untested in Isaac:** the multi-step specs were only sampled and checked on the CPU, since the GPU was busy
+  all night. The spec format is SYN-v1's plus extra fields, so the simulator runs them unchanged. Check the
+  first episodes' success in `summary.json` / `logs/`.
+
 ## Why there is a run 2 (vision tower)
 
 Run 1 was trained with the wrong image encoder. StreamVLN fine-tuned its SigLIP vision tower, and the

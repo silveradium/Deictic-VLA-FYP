@@ -48,8 +48,10 @@ def topdown(spec: dict, gt: dict, G, px_per_m: int = 60) -> np.ndarray:
         return int((p[0] - lo[0]) * px_per_m), int((hi[1] - p[1]) * px_per_m)
 
     for p in spec.get("props", []):
-        col = {"target": (40, 40, 240), "distractor": (40, 160, 240), "clutter": (120, 120, 120)}[p["role"]]
+        col = {"target": (40, 40, 240), "distractor": (40, 160, 240), "clutter": (120, 120, 120)}.get(p["role"], (40, 170, 40))
         cv2.circle(img, uv(p["xy"]), 7, col, 2)
+        if p["role"].startswith("landmark"):        # multi-step (SYN-v2): spoken landmarks, numbered in order
+            cv2.putText(img, p["role"][-1], (uv(p["xy"])[0] + 8, uv(p["xy"])[1] - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.5, col, 1)
     t = spec["target"]
     if t.get("bbox_min"):
         cv2.rectangle(img, uv(t["bbox_min"]), uv(t["bbox_max"]), (60, 60, 230), 2)

@@ -74,6 +74,14 @@ def in_image(cam, yaw, p, margin=30.0) -> bool:
     return margin <= u <= CAMERA["width"] - margin and margin <= v <= CAMERA["height"] - margin
 
 
+def _seg_dist(p, a, b) -> float:
+    """Distance from point p to the segment a-b (x, y)."""
+    p, a, b = (np.asarray(v, float)[:2] for v in (p, a, b))
+    ab = b - a
+    t = float(np.clip(np.dot(p - a, ab) / max(float(np.dot(ab, ab)), 1e-9), 0.0, 1.0))
+    return float(np.linalg.norm(p - (a + t * ab)))
+
+
 class Sampler:
     """Samples specs for one environment. `G` is reset between specs (planning blocks)."""
 
@@ -429,6 +437,216 @@ class Sampler:
         return {"geometry": geo, "label": label, "min_gap_deg": gap, "resolved_by_name": resolved_by_name,
                 "candidates": cand, "cluster_xy": cl.tolist(),
                 "question": question if label == "ask" else None}
+
+    # ---------------------------------------------------------------- multi-step (SYN-v2)
+    def sample_multistep(self, category: str, tries: int = 6000):
+        """A long task: a first leg, then 1-2 spoken legs to named landmarks, e.g.
+        "Go to that chair, then turn left and go to the red stool and stop".
+
+        multistep        first leg pointed, exactly as a core episode (any condition and block, far)
+        multistep_named  first leg named, the person present but not pointing (the no_pointing episode) - the
+                         plain-instruction baseline
+        Each spoken leg adds a prop of a category not yet in the scene (so "the red stool" is unique), 1.5-7 m
+        on from the previous stop, and says the turn the route takes there (from the path geometry: under 35 deg
+        no turn phrase, 35-140 deg left / right, more = turn around). The turn is drawn first (left / right 42%
+        each, straight 6%, around 10%) and only landmarks whose route makes it are kept: the first stop faces the
+        pointed object, so unguided most next landmarks would be "turn around". The robot drives through the earlier stops
+        without stopping and stops only at the last landmark. The person keeps pointing through the whole
+        sentence (the arm is up until the robot moves, as in every pointing episode)."""
+        base_cat = "core" if category == "multistep" else "no_pointing"
+        for _ in range(max(1, tries // 400)):
+            try:
+                spec = self.sample(base_cat, near=False if base_cat == "core" else None, tries=400)
+            except RuntimeError:
+                continue
+            n_legs = 1 if self.rng.random() < 0.55 else 2
+            out = self._extend(spec, n_legs, category)
+            if out is not None:
+                return out
+        raise RuntimeError(f"{self.env}: no {category} episode; rejected {dict(self.why.most_common(6))}")
+
+    def _extend(self, spec, n_legs: int, category: str):
+        G, rng = self.G, self.rng
+        taken = [(np.asarray(spec["human"]["xy"]), 0.35)] + \
+                [(np.asarray(p["xy"]), self.footprint(p["name"])[0]) for p in spec["props"]]
+        if spec["target_class"] == "door":
+            taken.append((np.asarray(spec["target"]["point"][:2]), 0.3))
+        used = {p["category"] for p in spec["props"]} | {spec["target_class"]}
+        wps = [np.asarray(w, float) for w in spec["goal"]["waypoints"]]
+        if len(wps) < 2:
+            return None
+        cur, total = np.asarray(spec["goal"]["xy"], float), spec["goal"]["path_length_m"]
+        heading = math.atan2(*(wps[-1] - wps[-2])[::-1])
+        legs, props, face = [], [dict(p) for p in spec["props"]], None
+        for k in range(n_legs):
+            avail = [c for c in self.by_cat if c not in used and c != "door"]
+            want = str(rng.choice(["left", "right", "straight", "around"], p=[0.42, 0.42, 0.06, 0.10]))
+            found = None
+            for _ in range(250):
+                cat = str(rng.choice(avail))
+                name = self.prop_entry(cat)
+                rad, hgt = self.footprint(name)
+                q = G.sample_nav(rng, min(rad, 0.5))
+                if not (1.5 <= float(np.linalg.norm(q - cur)) <= 7.0) or not self.free_spot(q, rad, taken):
+                    continue
+                if any(_seg_dist(q, a, b) < rad + 0.25 for a, b in zip(wps, wps[1:])):
+                    continue                                   # would stand on the route planned so far
+                goal = self.stop_pose(q, rad, cur)
+                if goal is None:
+                    continue
+                # cheap pre-filter on the straight-line direction (the route's first segment is checked below)
+                t0 = math.degrees((math.atan2(goal[1] - cur[1], goal[0] - cur[0]) - heading + math.pi) % (2 * math.pi) - math.pi)
+                lo, hi = {"straight": (0, 55), "around": (120, 180), "left": (20, 160), "right": (20, 160)}[want]
+                if not (lo <= abs(t0) <= hi) or (want == "left" and t0 < -20) or (want == "right" and t0 > 20):
+                    continue
+                G.clear_blocks()
+                for p, r_ in taken + [(q, rad)]:
+                    G.block_disc(p, r_ + 0.25)
+                path = G.astar(cur, goal) if G.is_nav(goal) and G.is_nav(cur) else None
+                # simplify while the props are still blocked (as sample() does), or the straightened route can
+                # cut through a prop the A* path went around
+                seg = G.simplify(path) if path is not None else None
+                G.clear_blocks()
+                if path is None:
+                    continue
+                L = float(np.sum(np.linalg.norm(np.diff(path, axis=0), axis=1)))
+                if not (1.2 <= L <= 8.0):
+                    continue
+                if len(seg) < 2:
+                    continue
+                out_dir = math.atan2(*(np.asarray(seg[1]) - np.asarray(seg[0]))[::-1])
+                turn = math.degrees((out_dir - heading + math.pi) % (2 * math.pi) - math.pi)
+                kind = ("straight" if abs(turn) < 35 else "around" if abs(turn) > 140
+                        else "left" if turn > 0 else "right")
+                if kind != want:
+                    continue
+                found = (cat, name, rad, hgt, q, goal, seg, L, turn)
+                break
+            if found is None:
+                self.why["multistep: no landmark leg"] += 1
+                return None
+            cat, name, rad, hgt, q, goal, seg, L, turn = found
+            colour = self.cat[name]["colour"]
+            noun = NOUNS.get(cat, cat)
+            what = f"the {colour} {noun}"
+            if abs(turn) < 35:
+                phrase = f"then go to {what}"
+            elif abs(turn) <= 140:
+                phrase = f"then turn {'left' if turn > 0 else 'right'} and go to {what}"
+            else:
+                phrase = f"then turn around and go to {what}"
+            legs.append({"landmark": name, "category": cat, "colour": colour, "xy": q.tolist(), "stop_xy": goal.tolist(),
+                         "turn_deg": round(turn, 1), "phrase": phrase, "path_length_m": L})
+            props.append({"name": name, "role": f"landmark{k + 1}", "xy": q.tolist(), "yaw": self.u(-math.pi, math.pi),
+                          "category": cat, "colour": colour})
+            taken.append((q, rad))
+            used.add(cat)
+            wps += [np.asarray(w, float) for w in seg[1:]]
+            heading = math.atan2(*(np.asarray(seg[-1]) - np.asarray(seg[-2]))[::-1])
+            cur, total, face = np.asarray(goal, float), total + L, np.r_[q, 0.5 * hgt]
+        if total > 18.0:
+            self.why["multistep: too long"] += 1
+            return None
+        first = spec["instruction"]
+        if first.endswith(" and stop"):
+            first = first[: -len(" and stop")]
+        words = first + ", " + ", ".join(leg["phrase"] for leg in legs) + " and stop"
+        base_cat = "core" if category == "multistep" else "no_pointing"
+        spec = dict(spec)
+        spec.update(category=category, instruction=words, horizon="long", props=props,
+                    timeline=self.timeline(words, base_cat),
+                    goal={"xy": cur.tolist(), "face_point": face.tolist(), "waypoints": [w.tolist() for w in wps],
+                          "path_length_m": total,
+                          "first_leg": {"xy": spec["goal"]["xy"], "path_length_m": spec["goal"]["path_length_m"]}},
+                    legs=legs, n_legs=1 + len(legs))
+        return spec
+
+    # ---------------------------------------------------------------- recovery (SYN-v3)
+    RECOVERY_BASES = (("core", 0.45), ("long_horizon", 0.20), ("multistep", 0.25), ("multistep_named", 0.10))
+
+    def sample_recovery(self, tries: int = 6000):
+        """A normal "go" episode (core / long_horizon / multistep) with a detour: somewhere along the route, at p,
+        the robot turns 25-75 deg off the route and walks 0.6-1.8 m to q, then goes straight back to the next
+        route vertex R and finishes the task. Closed-loop runs failed from off-course states the perfect SYN-v1/v2
+        routes never show (turned the wrong amount, drifted, stopped early); to_streamvln relabels every step
+        between p and q with the expert's correcting move (turn toward R / forward), DAgger-style, so the model
+        learns the way back without learning the detour. 25% of detours start at the start pose (the first turn
+        overshoots or undershoots)."""
+        names, p_ = zip(*self.RECOVERY_BASES)
+        for _ in range(max(1, tries // 400)):
+            base = str(self.rng.choice(names, p=p_))
+            try:
+                if base.startswith("multistep"):
+                    spec = self.sample_multistep(base, tries=1200)
+                else:
+                    spec = self.sample(base, tries=400)
+            except RuntimeError:
+                continue
+            if spec["response"] != "go":
+                continue
+            out = self.add_detour(spec)
+            if out is not None:
+                return out
+        raise RuntimeError(f"{self.env}: no recovery episode; rejected {dict(self.why.most_common(6))}")
+
+    def _seg_nav(self, a, b) -> bool:
+        a, b = np.asarray(a, float)[:2], np.asarray(b, float)[:2]
+        n = max(2, int(np.ceil(np.linalg.norm(b - a) / (self.G.gr * 0.5))))
+        return all(self.G.is_nav(a + f * (b - a)) for f in np.linspace(0, 1, n + 1))
+
+    def add_detour(self, spec, tries: int = 60):
+        G, rng = self.G, self.rng
+        wps = [np.asarray(w, float)[:2] for w in spec["goal"]["waypoints"]]
+        if len(wps) < 2:
+            return None
+        lens = [float(np.linalg.norm(b - a)) for a, b in zip(wps, wps[1:])]
+        total = float(sum(lens))
+        if total < 1.0:
+            self.why["recovery: route too short"] += 1
+            return None
+        taken = [(np.asarray(spec["human"]["xy"]), 0.35)] + \
+                [(np.asarray(p["xy"]), self.footprint(p["name"])[0]) for p in spec["props"]]
+        G.clear_blocks()
+        for k, (p, rad) in enumerate(taken):
+            G.block_disc(p, rad + 0.25 + (0.1 if k == 0 else 0.0))
+        try:
+            for _ in range(tries):
+                if rng.random() < 0.25:
+                    i, p = 0, wps[0].copy()                      # the first turn goes wrong
+                else:
+                    s = self.u(0.4, total - 0.4)
+                    i = 0
+                    while i < len(lens) - 1 and s > lens[i]:
+                        s -= lens[i]
+                        i += 1
+                    if s < 0.4 or lens[i] - s < 0.3:           # keep p clear of the route's corners
+                        continue
+                    p = wps[i] + (wps[i + 1] - wps[i]) * (s / lens[i])
+                R = wps[i + 1]
+                th = math.atan2(R[1] - p[1], R[0] - p[0])
+                delta = math.radians(self.u(25, 75)) * (1 if rng.random() < 0.5 else -1)
+                d = self.u(0.6, 1.8)
+                q = p + d * np.array([math.cos(th + delta), math.sin(th + delta)])
+                if np.linalg.norm(R - q) < 0.8:
+                    continue
+                # p->q and q->R walkable, and the lines from the detour back to R (the expert's correction) too
+                if not (self._seg_nav(p, q) and self._seg_nav(q, R)
+                        and all(self._seg_nav(p + f * (q - p), R) for f in (0.33, 0.66))):
+                    continue
+                new = wps[:i + 1] + ([] if i == 0 and np.allclose(p, wps[0]) else [p]) + [q] + wps[i + 1:]
+                extra = d + float(np.linalg.norm(R - q)) - float(np.linalg.norm(R - p))
+                out = dict(spec)
+                goal = dict(spec["goal"])
+                goal.update(waypoints=[w.tolist() for w in new], path_length_m=spec["goal"]["path_length_m"] + extra)
+                out.update(base_category=spec["category"], category="recovery", goal=goal,
+                           recovery={"p": p.tolist(), "q": q.tolist(), "rejoin": R.tolist(), "segment": i,
+                                     "off_route_deg": round(math.degrees(delta), 1), "detour_m": round(d, 2),
+                                     "at_start": bool(i == 0 and np.allclose(p, wps[0]))})
+                return out
+            self.why["recovery: no free detour"] += 1
+            return None
+        finally:
+            G.clear_blocks()
 
     def timeline(self, words: str, category: str) -> dict:
         """Gesture and speech: the arm is up and held >= 3 s before the robot moves (the VLA's gesture window), the

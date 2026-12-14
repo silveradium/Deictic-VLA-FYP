@@ -36,7 +36,17 @@ REPO = HERE.parents[1]
 
 TRAIN = {"core": 3000, "long_horizon": 1000, "ambiguity": 1500, "no_pointing": 300}
 TEST = {"ambiguity_pairs": 100, "core": 180, "long_horizon": 50, "ambiguity": 40, "no_pointing": 30}   # pairs x2
+# SYN-v2 (plan --set v2): long tasks, a pointed or named first leg + 1-2 spoken legs (taxonomy.sample_multistep),
+# and 150 more clear/ambiguous pairs for the ask-trigger evaluation (the test house had room for only 64). Those
+# pairs are in training houses; the converter puts them in heldout_pairs/, never in train/.
+SETS = {"v1": (TRAIN, TEST),
+        "v2": ({"multistep": 800, "multistep_named": 200, "ambiguity_pairs": 150},
+               {"multistep": 80, "multistep_named": 20}),
+        # SYN-v3: recovery episodes (a detour off the route and back, taxonomy.sample_recovery) for the closed-loop
+        # failures, plus the two thin spots of SYN-v1: doors (T6) and near "Come ..." episodes (both category core)
+        "v3": ({"recovery": 1000, "core_door": 150, "core_near": 150}, {"recovery": 60})}
 CHUNK = 30
+STALL_S = 20 * 60          # a chunk whose log has not changed for this long is frozen: kill it, retry it later
 VIDEO_EVERY = 20
 ISAACLAB = Path(os.environ.get("ISAACLAB_DIR", Path.home() / "IsaacLab"))
 CONDA_ENV = os.environ.get("SYNTH_ENV", "env_isaaclab")
@@ -63,9 +73,19 @@ def _sample_env(job):
                 for s_, g in ((a, "ambiguous"), (b, "clear")):
                     s_.update(category="ambiguity_pairs", pair_id=pid, pair_member=g)
                 out += [a, b]
+            elif category.startswith("multistep"):
+                out.append(S.sample_multistep(category, tries=6000))
+            elif category == "recovery":
+                out.append(S.sample_recovery(tries=6000))
+            elif category == "core_door":
+                out.append(S.sample("core", cond="door", tries=6000))
+            elif category == "core_near":
+                out.append(S.sample("core", near=True, tries=6000))
             else:
                 out.append(S.sample(category, tries=6000))
             streak = 0
+        except ValueError:            # e.g. core_door in a house without annotated doors: the others take its share
+            break
         except RuntimeError:
             fails += 1
             streak += 1
@@ -75,7 +95,11 @@ def _sample_env(job):
     return env, split, category, out[:n * (2 if category == "ambiguity_pairs" else 1)], fails
 
 
-def plan(out: Path, scale: float, procs: int) -> None:
+def plan(out: Path, scale: float, procs: int, which: str = "v1") -> None:
+    TRAIN_Q, TEST_Q = SETS[which]
+    import re
+    m_ = re.fullmatch(r"SYN-v(\d+)", out.name)
+    prefix = f"SYN{m_.group(1)}" if m_ else "SYN1"          # episode ids: SYN1-... for SYN-v1, SYN2-... for SYN-v2
     if (out / "manifest.jsonl").exists():
         raise SystemExit(f"{out} already has a plan (manifest.jsonl); use a new --out (episode folders follow the plan)")
     from scene_geom import TEST_ENVS, SceneGeom, environments
@@ -84,10 +108,10 @@ def plan(out: Path, scale: float, procs: int) -> None:
     test_envs = [e for e in envs if e in TEST_ENVS]
     area = {e: SceneGeom(e).navigable_m2 for e in envs}
     jobs, seed = [], 1000
-    for split, quotas, pool in (("train", TRAIN, train_envs), ("test", TEST, test_envs)):
+    for split, quotas, pool in (("train", TRAIN_Q, train_envs), ("test", TEST_Q, test_envs)):
         for cat, q in quotas.items():
             q = int(round(q * scale))
-            p = 1.5 if cat == "long_horizon" else 0.5     # long routes mostly in the big house
+            p = 1.5 if cat == "long_horizon" else (1.0 if cat.startswith("multistep") else 0.5)   # long routes: big houses
             w = {e: area[e] ** p for e in pool}
             tot = sum(w.values())
             alloc = {e: int(math.floor(q * w[e] / tot)) for e in pool}
@@ -128,7 +152,7 @@ def plan(out: Path, scale: float, procs: int) -> None:
     for (split, cat), specs in sorted(got.items()):
         specs.sort(key=lambda s: (s["env"], s.get("pair_id", "")))
         for i, s_ in enumerate(specs, start=1):
-            s_["episode_id"] = (f"SYN1-{split}-{cat}-{short(s_['env'])}-{s_['condition']}{s_['block']}-"
+            s_["episode_id"] = (f"{prefix}-{split}-{cat}-{short(s_['env'])}-{s_['condition']}{s_['block']}-"
                                 f"{'near' if s_['near'] else 'far'}-{i:05d}")
             s_["session"] = f"{split}_{cat}"
             s_["ep_dir"] = str(out / split / cat / f"ep_{i:06d}")
@@ -174,8 +198,12 @@ def run(out: Path, workers: int, min_free_gb: float) -> None:
     print(f"[run] {len(pending)} chunks with work left, {workers} workers", flush=True)
     while pending or running:
         for cid, (proc, t0) in list(running.items()):
-            if proc.poll() is not None or time.time() - t0 > 3 * 3600:
+            log = out / "logs" / f"{cid}.log"
+            quiet = time.time() - max(t0, log.stat().st_mtime if log.exists() else t0)
+            if proc.poll() is not None or time.time() - t0 > 3 * 3600 or quiet > STALL_S:
                 if proc.poll() is None:
+                    if quiet > STALL_S:       # Kit froze (seen once on SYN-v2: no output for 3 h); retried later
+                        print(f"[run] {cid}: no log output for {quiet / 60:.0f} min, killing it", flush=True)
                     os.killpg(proc.pid, 9)
                 left = chunk_left(out / "plan" / f"{cid}.jsonl")
                 print(f"[run] {cid} exit {proc.returncode} after {(time.time() - t0) / 60:.0f} min, {left} left", flush=True)
@@ -286,13 +314,14 @@ def main():
     ap.add_argument("cmd", choices=["plan", "run", "summary"])
     ap.add_argument("--out", default=str(REPO / "data" / "synthetic" / "SYN-v1"))
     ap.add_argument("--scale", type=float, default=1.0, help="multiply every quota (0.01 = a tiny test plan)")
+    ap.add_argument("--set", default="v1", choices=list(SETS), help="plan: which quotas (v1 = SYN-v1, v2 = SYN-v2)")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--procs", type=int, default=12)
     ap.add_argument("--min_free_gb", type=float, default=40.0)
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    {"plan": lambda: plan(out, a.scale, a.procs), "run": lambda: run(out, a.workers, a.min_free_gb),
+    {"plan": lambda: plan(out, a.scale, a.procs, a.set), "run": lambda: run(out, a.workers, a.min_free_gb),
      "summary": lambda: summary(out)}[a.cmd]()
 
 
