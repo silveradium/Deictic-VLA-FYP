@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BiD-VLA architecture</title>
+<meta name="claude:search" content="Architecture proposal for a bidirectional vision-language-action model on a four-legged robot: every turn the model chooses to move, ask a clarifying question, confirm, ask for help or report arrival, and picks a gesture token the robot performs. Diagrams show the closed human-robot loop, the model internals, the typed turn grammar, an episode timeline, the training data built from a synthetic pointing dataset, training, evaluation and decisions to approve. Reads like a technical design review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8eef2);--muted:light-dark(#4b5660,#a9b6bf);
+--red:light-dark(#e3120b,#ff6b5f);--redtint:light-dark(#fdebea,#3a1a18);--slate:light-dark(#2e6f8e,#86bcd6);
+--panel:light-dark(#e3ecf0,#18262e);--rule:light-dark(#cfd9df,#2b3b45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:24ch;margin:18px 0 16px}
+h2{font-size:clamp(25px,3vw,33px);max-width:34ch;margin-bottom:14px}
+h3{font-size:20px;margin:28px 0 8px}
+p,li{max-width:72ch}
+a{color:var(--slate)}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band+.band{border-top:1px solid var(--rule)}
+.alt{background:var(--panel)}
+.wrap{max-width:1240px;margin:0 auto}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:6px 12px}
+.lede{font-size:clamp(17px,1.6vw,19px);max-width:66ch}
+.meta{color:var(--muted);font-size:14px;margin:6px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--ink)}
+.figs div{padding:12px 12px 14px 0;border-bottom:1px solid var(--rule)}
+.figs b{display:block;font:600 clamp(30px,3.4vw,42px)/1 "Source Serif 4",Georgia,serif;color:var(--red)}
+.figs span{font-size:14px;color:var(--muted);display:block;margin-top:6px}
+nav.scroll{display:flex;gap:20px;overflow-x:auto;white-space:nowrap;padding:12px max(5vw,16px);border-block:1px solid var(--rule);font-size:15px;background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:var(--red);text-decoration:underline}
+figure{margin:22px 0 0}
+.dia{overflow-x:auto}
+.dia svg{display:block;width:100%;min-width:780px;max-width:1080px;height:auto;color:var(--ink)}
+figcaption{color:var(--muted);font-size:14px;max-width:86ch;margin-top:10px}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted);margin-top:12px}
+.key i{display:inline-block;width:22px;height:13px;vertical-align:-2px;margin-right:7px;border:1.6px solid}
+.key .n{background:var(--redtint);border-color:var(--red)}.key .o{background:var(--panel);border-color:var(--slate)}.key .d{border-style:dashed;border-color:var(--ink)}
+svg text{fill:currentColor;font-family:Inter,system-ui,sans-serif;font-size:13px}
+svg .t{font-weight:700;font-size:15px}
+svg .s{fill:var(--muted)}
+svg .m{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;font-weight:700}
+svg .box{fill:var(--bg);stroke:currentColor;stroke-width:1.4}
+svg .old{fill:var(--panel);stroke:var(--slate);stroke-width:1.4}
+svg .new{fill:var(--redtint);stroke:var(--red);stroke-width:1.7}
+svg .v2{stroke-dasharray:6 5}
+svg .e{fill:none;stroke:currentColor;stroke-width:1.5}
+svg .er{fill:none;stroke:var(--red);stroke-width:2}
+svg .ah{fill:currentColor}
+svg .ahr{fill:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td code,li code,p code{font:500 13.5px/1.4 "JetBrains Mono",ui-monospace,monospace;background:var(--panel);padding:1px 4px;border-radius:3px}
+.alt td code,.alt li code,.alt p code{background:var(--bg)}
+.turns{margin-top:12px;border-top:2px solid var(--ink)}
+.turn{display:grid;grid-template-columns:6.5em minmax(0,1fr) minmax(0,15em);gap:14px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:start}
+.turn h4{margin:4px 0 0;font:700 18px/1.1 "Source Serif 4",Georgia,serif}
+.turn p{margin:0;font-size:14.5px;color:var(--muted)}
+.toks{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.k{font:700 14px/1 "JetBrains Mono",ui-monospace,monospace;padding:7px 8px;border:1.6px solid var(--slate);background:var(--panel);border-radius:4px;white-space:nowrap}
+.k.a{border-color:var(--red);background:var(--redtint)}
+.k.g{border-color:var(--red);background:var(--bg)}
+.k.e{border-style:dashed;font-weight:500}
+.say{font-size:15px;line-height:1.3;padding:6px 10px;border:1.6px dashed var(--muted);border-radius:4px}
+pre{overflow-x:auto;background:var(--panel);padding:14px 16px;font:500 13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;margin:8px 0 0;white-space:pre}
+.alt pre{background:var(--bg)}
+.codehead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-top:22px}
+.codehead h3{margin:0}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border:1.6px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.bars{margin-top:16px;border-top:2px solid var(--ink)}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.bar>div{height:20px;background:var(--panel)}
+.bar>div>i{display:block;height:100%;min-width:3px;background:var(--slate)}
+.bar>div>i.n{background:var(--red)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.human td{background:var(--redtint)}
+.reset td{background:var(--panel)}
+.alt .reset td{background:var(--bg)}
+ol.dec{padding-left:1.3em}
+ol.dec li{margin:0 0 14px;padding-left:4px}
+ol.dec b{font-weight:700}
+.note{font-size:14px;color:var(--muted)}
+.flag{border-left:4px solid var(--red);padding:2px 0 2px 14px;margin:16px 0 0}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:14px}
+.steps div{padding:12px 14px 14px 0;border-right:1px solid var(--rule)}
+.steps div+div{padding-left:14px}
+.steps div:last-child{border-right:0}
+.steps b{display:block;font:700 18px/1.2 "Source Serif 4",Georgia,serif;margin-bottom:6px}
+.steps p{margin:0;font-size:14.5px}
+footer{font-size:14px;color:var(--muted)}
+@media(max-width:860px){.top,.cols{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps div:nth-child(2){border-right:0}.steps div:nth-child(3){padding-left:0}}
+@media(max-width:700px){.turn{grid-template-columns:minmax(0,1fr);gap:8px}.bar{grid-template-columns:7em minmax(0,1fr) 5.5em}}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:20px}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}html{scroll-padding-top:64px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}.steps{grid-template-columns:minmax(0,1fr)}.steps div{border-right:0;padding-left:0!important;border-bottom:1px solid var(--rule)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" id="top">
+<div class="wrap">
+<span class="tab">Architecture proposal for approval</span>
+<div class="top">
+<div>
+<h1>BiD-VLA: the VLA itself decides when Roxy moves, asks, gestures and reports</h1>
+<p class="lede">In BiD-VLA, every reply from the StreamVLN model we already run starts with one act token: go, ask, ack, help or arrive. Talking turns add one gesture token for the Go2 and one short sentence. The executive turns those tokens into steps, a sport-API gesture and speech, then feeds the person's answer back as the next turn. The clarifying loop therefore runs through the model that sees the scene. Nothing is trained yet: the eight decisions at the end need sign-off first.</p>
+<p class="meta">Deictic-VLA FYP · 14 Dec 2026 · base: StreamVLN-7B real-world checkpoint · data: SYN-v1, 6,225 episodes (105,880 training frames)</p>
+</div>
+<div class="figs">
+<div><b>+1 token</b><span>per moving turn: one extra decode step</span></div>
+<div><b>9</b><span>new tokens (5 acts, 4 gestures) with trainable rows</span></div>
+<div><b>678 / 118</b><span>ask episodes for training / validation</span></div>
+<div><b>≈2,000</b><span>QLoRA steps, 2 epochs, one GPU</span></div>
+</div>
+</div>
+
+<figure id="loop">
+<div class="dia">
+<svg viewBox="0 0 1000 570" role="img" aria-label="Closed loop: the person's pointing and speech reach the interaction executive through the camera and the microphone, the executive sends one user turn to the BiD-VLA server, the server returns a typed turn, and the executive turns it into steps, a gesture and a sentence that the person sees and hears.">
+<defs>
+<marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+<marker id="a1r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahr"/></marker>
+</defs>
+<rect class="box" x="10" y="20" width="130" height="530" rx="10"/>
+<text class="t" x="75" y="48" text-anchor="middle">Person</text>
+<text class="s" x="75" y="282" text-anchor="middle">points, speaks,</text>
+<text class="s" x="75" y="300" text-anchor="middle">answers Roxy,</text>
+<text class="s" x="75" y="318" text-anchor="middle">sees and hears</text>
+
+<rect class="old" x="220" y="82" width="180" height="56" rx="6"/>
+<text class="t" x="310" y="105" text-anchor="middle">Orbbec camera</text>
+<text class="s" x="310" y="125" text-anchor="middle">RGB 640×480, 15 Hz</text>
+<rect class="old" x="220" y="144" width="180" height="56" rx="6"/>
+<text class="t" x="310" y="167" text-anchor="middle">Mic → STT</text>
+<text class="s" x="310" y="187" text-anchor="middle">Moonshine</text>
+<rect class="old v2" x="220" y="206" width="180" height="56" rx="6"/>
+<text class="t" x="310" y="229" text-anchor="middle">Hand signs</text>
+<text class="s" x="310" y="249" text-anchor="middle">MediaPipe, v2 input</text>
+
+<rect class="old" x="220" y="322" width="180" height="56" rx="6"/>
+<text class="t" x="310" y="345" text-anchor="middle">Legs</text>
+<text class="s" x="310" y="365" text-anchor="middle">cmd_vel: 25 cm, 15°</text>
+<rect class="old" x="220" y="402" width="180" height="56" rx="6"/>
+<text class="t" x="310" y="425" text-anchor="middle">Gestures</text>
+<text class="s" x="310" y="445" text-anchor="middle">Go2 sport API</text>
+<rect class="old" x="220" y="482" width="180" height="56" rx="6"/>
+<text class="t" x="310" y="505" text-anchor="middle">Voice</text>
+<text class="s" x="310" y="525" text-anchor="middle">Piper TTS, Pi speaker</text>
+
+<rect class="box" x="480" y="20" width="220" height="530" rx="10"/>
+<text class="t" x="590" y="46" text-anchor="middle">Interaction executive</text>
+<text class="s" x="590" y="66" text-anchor="middle">ROS 2, extends navila_node</text>
+<rect class="old" x="496" y="86" width="188" height="48" rx="5"/>
+<text class="t" x="590" y="106" text-anchor="middle">Turn builder</text>
+<text class="s" x="590" y="124" text-anchor="middle">frame + person's words</text>
+<rect class="new" x="496" y="148" width="188" height="48" rx="5"/>
+<text class="t" x="590" y="168" text-anchor="middle">Dialogue memory</text>
+<text class="s" x="590" y="186" text-anchor="middle">survives window resets</text>
+<rect class="new" x="496" y="210" width="188" height="48" rx="5"/>
+<text class="t" x="590" y="230" text-anchor="middle">Triggers</text>
+<text class="s" x="590" y="248" text-anchor="middle">ask threshold, lost monitor</text>
+<rect class="new" x="496" y="326" width="188" height="48" rx="5"/>
+<text class="t" x="590" y="346" text-anchor="middle">Turn parser</text>
+<text class="s" x="590" y="364" text-anchor="middle">typed turn → commands</text>
+<rect class="old" x="496" y="406" width="188" height="48" rx="5"/>
+<text class="t" x="590" y="426" text-anchor="middle">Safety gates</text>
+<text class="s" x="590" y="444" text-anchor="middle">still to gesture, stop wins</text>
+<rect class="new" x="496" y="486" width="188" height="48" rx="5"/>
+<text class="t" x="590" y="506" text-anchor="middle">Listen window</text>
+<text class="s" x="590" y="524" text-anchor="middle">10 s, no wake phrase</text>
+
+<rect class="box" x="780" y="20" width="210" height="530" rx="10"/>
+<text class="t" x="885" y="46" text-anchor="middle">BiD-VLA server</text>
+<text class="s" x="885" y="66" text-anchor="middle">GPU, HTTP /reset /turn</text>
+<rect class="old" x="796" y="86" width="178" height="48" rx="5"/>
+<text class="t" x="885" y="106" text-anchor="middle">StreamVLN-7B</text>
+<text class="s" x="885" y="124" text-anchor="middle">SigLIP + Qwen2, frozen</text>
+<rect class="new" x="796" y="148" width="178" height="48" rx="5"/>
+<text class="t" x="885" y="168" text-anchor="middle">LoRA + token adapter</text>
+<text class="s" x="885" y="186" text-anchor="middle">trained on SYN-v1</text>
+<rect class="new" x="796" y="210" width="178" height="48" rx="5"/>
+<text class="t" x="885" y="230" text-anchor="middle">p(act) readout</text>
+<text class="s" x="885" y="248" text-anchor="middle">first decoding step</text>
+<rect class="new" x="796" y="266" width="178" height="48" rx="5"/>
+<text class="t" x="885" y="286" text-anchor="middle">Turn grammar</text>
+<text class="s" x="885" y="304" text-anchor="middle">constrained decoding</text>
+<rect class="new" x="796" y="326" width="178" height="132" rx="5"/>
+<text class="t" x="885" y="350" text-anchor="middle">Typed turn</text>
+<text class="m" x="885" y="376" text-anchor="middle">&lt;|ask|&gt; ← ←</text>
+<text class="m" x="885" y="398" text-anchor="middle">&lt;|g:paw|&gt;</text>
+<text x="885" y="422" text-anchor="middle">“Grey box or</text>
+<text x="885" y="440" text-anchor="middle">blue box?”</text>
+<rect class="old" x="796" y="476" width="178" height="58" rx="5"/>
+<text class="t" x="885" y="500" text-anchor="middle">Streaming KV cache</text>
+<text class="s" x="885" y="520" text-anchor="middle">8-turn window</text>
+
+<path class="e" d="M140 110H218" marker-end="url(#a1)"/><text x="180" y="102" text-anchor="middle">points</text>
+<path class="e" d="M140 172H218" marker-end="url(#a1)"/><text x="180" y="164" text-anchor="middle">speaks</text>
+<path class="e v2" d="M140 234H218" marker-end="url(#a1)"/><text x="180" y="226" text-anchor="middle">signs</text>
+<path class="e" d="M400 110H478" marker-end="url(#a1)"/><text x="440" y="102" text-anchor="middle">frame</text>
+<path class="e" d="M400 172H478" marker-end="url(#a1)"/><text x="440" y="164" text-anchor="middle">words</text>
+<path class="e v2" d="M400 234H478" marker-end="url(#a1)"/><text x="440" y="226" text-anchor="middle">sign</text>
+<path class="e" d="M700 110H778" marker-end="url(#a1)"/><text x="740" y="102" text-anchor="middle">user turn</text>
+<path class="er" d="M702 234H778" marker-start="url(#a1r)" marker-end="url(#a1r)"/><text x="740" y="226" text-anchor="middle">p(act)</text><text x="740" y="252" text-anchor="middle">force act</text>
+<path class="e" d="M796 350H702" marker-end="url(#a1)"/><text x="741" y="342" text-anchor="middle">typed turn</text>
+<path class="e" d="M480 350H402" marker-end="url(#a1)"/><text x="440" y="342" text-anchor="middle">steps</text>
+<path class="e" d="M480 430H402" marker-end="url(#a1)"/><text x="440" y="422" text-anchor="middle">gesture</text>
+<path class="e" d="M480 510H402" marker-end="url(#a1)"/><text x="440" y="502" text-anchor="middle">sentence</text>
+<path class="e" d="M220 350H142" marker-end="url(#a1)"/><text x="180" y="342" text-anchor="middle">walks</text>
+<path class="e" d="M220 430H142" marker-end="url(#a1)"/><text x="180" y="422" text-anchor="middle">gestures</text>
+<path class="e" d="M220 510H142" marker-end="url(#a1)"/><text x="180" y="502" text-anchor="middle">talks</text>
+</svg>
+</div>
+<div class="key"><span><i class="n"></i>new in BiD-VLA</span><span><i class="o"></i>exists today (StreamVLN, the ROS stack)</span><span><i class="d"></i>interface ready, no training data in v1</span></div>
+<figcaption>The top lane carries the person to the model, one turn at a time. The bottom lane carries the model's typed turn back out as steps, a gesture and a sentence. The answer to a question re-enters through the mic as the next turn, so asking and listening happen inside the VLA's own dialogue, not in a side channel.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#today">Today vs proposed</a><a href="#model">Model</a><a href="#turns">Turns</a><a href="#runtime">Run time</a><a href="#episode">Episode</a><a href="#data">Data</a><a href="#training">Training</a><a href="#vision">Vision tower</a><a href="#evaluation">Evaluation</a><a href="#risks">Limits</a><a href="#decisions">Decisions</a>
+</nav>
+
+<section class="band" id="today">
+<div class="wrap">
+<h2>Today the talking path never sees the camera, so it cannot ask “which chair?”</h2>
+<p>With <code>VOICE=true</code> the Gemini dialog node sorts each request into navigate, trick or question from the transcript alone, and passes navigation requests to the VLA word for word. The VLA cannot answer back: anything said later either starts a new episode or stops the robot. BiD-VLA puts speech and gestures on the decoder that sees the frames, and lets the person's later words in.</p>
+<figure>
+<div class="dia">
+<svg viewBox="0 0 1000 236" role="img" aria-label="Left, today: the Gemini node turns speech into replies and tricks without frames, and only passes the instruction to StreamVLN, which turns frames into moves. Right, BiD-VLA: one decoder takes frames and the person's words on every turn and emits moves, a gesture and a sentence.">
+<defs>
+<marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+<marker id="a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahr"/></marker>
+</defs>
+<text class="t" x="16" y="24">Today: two paths that never meet</text>
+<rect class="old" x="16" y="48" width="110" height="48" rx="5"/><text class="t" x="71" y="77" text-anchor="middle">Mic → STT</text>
+<rect class="old" x="176" y="48" width="150" height="48" rx="5"/><text class="t" x="251" y="69" text-anchor="middle">Gemini node</text><text class="s" x="251" y="87" text-anchor="middle">text only</text>
+<rect class="old" x="376" y="48" width="104" height="48" rx="5"/><text class="t" x="428" y="77" text-anchor="middle">Voice, tricks</text>
+<rect class="old" x="16" y="160" width="110" height="48" rx="5"/><text class="t" x="71" y="189" text-anchor="middle">Camera</text>
+<rect class="old" x="176" y="160" width="150" height="48" rx="5"/><text class="t" x="251" y="181" text-anchor="middle">StreamVLN</text><text class="s" x="251" y="199" text-anchor="middle">moves only</text>
+<rect class="old" x="376" y="160" width="104" height="48" rx="5"/><text class="t" x="428" y="189" text-anchor="middle">Legs</text>
+<path class="e" d="M126 72H174" marker-end="url(#a2)"/><text x="150" y="64" text-anchor="middle">speech</text>
+<path class="e" d="M326 72H374" marker-end="url(#a2)"/><text x="350" y="64" text-anchor="middle">reply</text>
+<path class="e" d="M251 96V158" marker-end="url(#a2)"/><text x="259" y="132">instruction only</text>
+<path class="e" d="M126 184H174" marker-end="url(#a2)"/><text x="150" y="176" text-anchor="middle">frames</text>
+<path class="e" d="M326 184H374" marker-end="url(#a2)"/><text x="350" y="176" text-anchor="middle">moves</text>
+<path class="er v2" d="M120 160L200 98"/><path class="er" d="M152 121L168 137M168 121L152 137"/><text x="96" y="132" text-anchor="end" style="fill:var(--red)">no frames</text>
+<path class="e" d="M510 16V220" style="stroke:var(--rule)"/>
+<text class="t" x="536" y="24">BiD-VLA: one decoder sees and talks</text>
+<rect class="old" x="536" y="48" width="110" height="48" rx="5"/><text class="t" x="591" y="77" text-anchor="middle">Camera</text>
+<rect class="old" x="536" y="160" width="110" height="48" rx="5"/><text class="t" x="591" y="189" text-anchor="middle">Mic → STT</text>
+<rect class="new" x="696" y="48" width="130" height="160" rx="6"/><text class="t" x="761" y="122" text-anchor="middle">BiD-VLA</text><text class="s" x="761" y="141" text-anchor="middle">one token stream</text>
+<rect class="old" x="886" y="44" width="100" height="40" rx="5"/><text class="t" x="936" y="69" text-anchor="middle">Legs</text>
+<rect class="new" x="886" y="108" width="100" height="40" rx="5"/><text class="t" x="936" y="133" text-anchor="middle">Gesture</text>
+<rect class="new" x="886" y="172" width="100" height="40" rx="5"/><text class="t" x="936" y="197" text-anchor="middle">Voice</text>
+<path class="e" d="M646 72H694" marker-end="url(#a2)"/><text x="670" y="64" text-anchor="middle">frames</text>
+<path class="er" d="M646 184H694" marker-end="url(#a2r)"/><text x="670" y="176" text-anchor="middle">words</text>
+<path class="e" d="M826 64H884" marker-end="url(#a2)"/><text x="855" y="56" text-anchor="middle">moves</text>
+<path class="er" d="M826 128H884" marker-end="url(#a2r)"/><text x="855" y="120" text-anchor="middle">gesture</text>
+<path class="er" d="M826 192H884" marker-end="url(#a2r)"/><text x="855" y="184" text-anchor="middle">sentence</text>
+</svg>
+</div>
+<figcaption>Red edges are the ones BiD-VLA adds. The person's words now reach the VLA on every turn, not only as a new instruction. Gestures and sentences come out of the same decoder as the moves. Off-task chat (“Hey Roxy, how are you?”) can stay with the Gemini node. Everything about the task goes through the VLA.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt" id="model">
+<div class="wrap">
+<h2>Vision and memory stay StreamVLN's; the new parts sit in the text path and the decoder</h2>
+<p>StreamVLN is LLaVA-Video: SigLIP features, a 2-layer projector, 2×2 pooling to 196 tokens a frame, eight history frames as memory, and Qwen2-7B. It answers each frame with four single-token moves: ↑ 76286, ← 71858, → 51018, STOP 50669. BiD-VLA keeps all of that and changes four things: the system prompt, the vocabulary, the decoding and what each user turn can carry.</p>
+<figure>
+<div class="dia">
+<svg viewBox="0 0 1000 770" role="img" aria-label="Model stack. Memory frames and the current frame go through StreamVLN's fine-tuned SigLIP, which is hash-checked, a frozen MLP projector and 2 by 2 pooling to 196 tokens each. Text goes through the Qwen2 tokenizer with nine new tokens, the frozen embedding table and a trainable token adapter. Both join one 8-turn window that feeds the 4-bit Qwen2-7B decoder with LoRA, then the LM head with adapter rows and a constrained decoder, which emit act, moves, gesture, sentence and the act probabilities.">
+<defs>
+<marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker>
+</defs>
+<rect class="box" x="20" y="18" width="280" height="74" rx="6"/>
+<text class="t" x="160" y="44" text-anchor="middle">Memory frames</text>
+<text class="s" x="160" y="66" text-anchor="middle">8 frames from before this window</text>
+<rect class="box" x="320" y="18" width="240" height="74" rx="6"/>
+<text class="t" x="440" y="44" text-anchor="middle">Current frame</text>
+<text class="s" x="440" y="66" text-anchor="middle">one per turn, resized to 384²</text>
+<rect class="box" x="600" y="18" width="380" height="74" rx="6"/>
+<text class="t" x="790" y="40" text-anchor="middle">Text</text>
+<text class="s" x="790" y="60" text-anchor="middle">system prompt · nav prompt + instruction</text>
+<text class="s" x="790" y="79" text-anchor="middle">conversation so far · person's words</text>
+
+<rect class="old" x="20" y="116" width="390" height="72" rx="6"/>
+<text class="t" x="215" y="139" text-anchor="middle">SigLIP so400m/14, 384 px</text>
+<text class="s" x="215" y="159" text-anchor="middle">StreamVLN's fine-tuned weights, frozen</text>
+<text class="s" x="215" y="177" text-anchor="middle">26 layers → 27×27 = 729 patches × 1152</text>
+<rect class="new" x="430" y="116" width="130" height="72" rx="6"/>
+<text class="t" x="495" y="139" text-anchor="middle">Hash check</text>
+<text class="s" x="495" y="159" text-anchor="middle">421 tensors</text>
+<text class="s" x="495" y="177" text-anchor="middle">at every load</text>
+<path class="e" d="M410 152H430"/>
+<rect class="new" x="600" y="116" width="380" height="72" rx="6"/>
+<text class="t" x="790" y="139" text-anchor="middle">Qwen2 tokenizer + 9 special tokens</text>
+<text class="s" x="790" y="159" text-anchor="middle">5 acts, 4 gestures</text>
+<text class="s" x="790" y="177" text-anchor="middle">ids 151648–151656, after &lt;memory&gt; 151647</text>
+
+<rect class="old" x="20" y="208" width="540" height="50" rx="6"/>
+<text class="t" x="290" y="228" text-anchor="middle">MLP projector</text>
+<text class="s" x="290" y="247" text-anchor="middle">1152 → 3584 → 3584, GELU, frozen</text>
+<rect class="old" x="600" y="208" width="380" height="50" rx="6"/>
+<text class="t" x="790" y="228" text-anchor="middle">Input embeddings</text>
+<text class="s" x="790" y="247" text-anchor="middle">152,064 × 3584, frozen</text>
+
+<rect class="old" x="20" y="276" width="540" height="50" rx="6"/>
+<text class="t" x="290" y="296" text-anchor="middle">2×2 bilinear pooling</text>
+<text class="s" x="290" y="315" text-anchor="middle">27×27 → 14×14 = 196 tokens per frame</text>
+<rect class="new" x="600" y="276" width="380" height="50" rx="6"/>
+<text class="t" x="790" y="296" text-anchor="middle">Token adapter</text>
+<text class="s" x="790" y="315" text-anchor="middle">9 trainable rows replace near-zero ones</text>
+
+<rect class="box" x="20" y="356" width="960" height="118" rx="8"/>
+<text class="t" x="36" y="380">One 8-turn window, as the decoder reads it</text>
+<rect class="new" x="36" y="394" width="100" height="50" rx="5"/><text class="t" x="86" y="414" text-anchor="middle">system</text><text class="s" x="86" y="433" text-anchor="middle">protocol</text>
+<rect class="old" x="146" y="394" width="124" height="50" rx="5"/><text class="t" x="208" y="414" text-anchor="middle">nav prompt</text><text class="s" x="208" y="433" text-anchor="middle">+ instruction</text>
+<rect class="new" x="280" y="394" width="124" height="50" rx="5"/><text class="t" x="342" y="414" text-anchor="middle">conversation</text><text class="s" x="342" y="433" text-anchor="middle">so far</text>
+<rect class="old" x="414" y="394" width="110" height="50" rx="5"/><text class="t" x="469" y="414" text-anchor="middle">memory</text><text class="s" x="469" y="433" text-anchor="middle">8 × 196</text>
+<rect class="old" x="534" y="394" width="110" height="50" rx="5"/><text class="t" x="589" y="414" text-anchor="middle">turn 1</text><text class="s" x="589" y="433" text-anchor="middle">196 + reply</text>
+<text class="t" x="674" y="424" text-anchor="middle">…</text>
+<rect class="new" x="704" y="394" width="130" height="50" rx="5"/><text class="t" x="769" y="414" text-anchor="middle">turn k</text><text class="s" x="769" y="433" text-anchor="middle">words + 196</text>
+<rect class="new" x="844" y="394" width="120" height="50" rx="5"/><text class="t" x="904" y="414" text-anchor="middle">reply</text><text class="s" x="904" y="433" text-anchor="middle">act, body</text>
+<text class="s" x="36" y="463">KV cache reused turn to turn; after 8 turns it is cleared and memory + conversation so far rebuild the context</text>
+
+<path class="e" d="M160 92V114" marker-end="url(#a3)"/>
+<path class="e" d="M380 92V114" marker-end="url(#a3)"/>
+<path class="e" d="M790 92V114" marker-end="url(#a3)"/>
+<path class="e" d="M215 188V206" marker-end="url(#a3)"/>
+<path class="e" d="M290 258V274" marker-end="url(#a3)"/>
+<path class="e" d="M790 188V206" marker-end="url(#a3)"/>
+<path class="e" d="M790 258V274" marker-end="url(#a3)"/>
+<path class="e" d="M290 326V354" marker-end="url(#a3)"/><text x="300" y="345">image and memory tokens</text>
+<path class="e" d="M790 326V354" marker-end="url(#a3)"/><text x="800" y="345">text tokens</text>
+
+<rect class="old" x="20" y="500" width="620" height="66" rx="6"/>
+<text class="t" x="330" y="523" text-anchor="middle">Qwen2-7B decoder</text>
+<text class="s" x="330" y="543" text-anchor="middle">28 layers, d 3584, 28 query / 4 KV heads</text>
+<text class="s" x="330" y="560" text-anchor="middle">4-bit NF4 base, frozen</text>
+<rect class="new" x="660" y="500" width="320" height="66" rx="6"/>
+<text class="t" x="820" y="523" text-anchor="middle">LoRA r 64, α 128</text>
+<text class="s" x="820" y="543" text-anchor="middle">q k v o gate up down</text>
+<text class="s" x="820" y="560" text-anchor="middle">trainable</text>
+<path class="e" d="M500 474V498" marker-end="url(#a3)"/>
+<path class="e" d="M640 533H660"/>
+
+<rect class="old" x="20" y="592" width="380" height="56" rx="6"/>
+<text class="t" x="210" y="614" text-anchor="middle">LM head</text>
+<text class="s" x="210" y="634" text-anchor="middle">152,064 rows, frozen</text>
+<rect class="new" x="420" y="592" width="220" height="56" rx="6"/>
+<text class="t" x="530" y="614" text-anchor="middle">Adapter rows</text>
+<text class="s" x="530" y="634" text-anchor="middle">9 trainable outputs</text>
+<rect class="new" x="660" y="592" width="320" height="56" rx="6"/>
+<text class="t" x="820" y="614" text-anchor="middle">Constrained decoding</text>
+<text class="s" x="820" y="634" text-anchor="middle">finite-state turn grammar</text>
+<path class="e" d="M330 566V590" marker-end="url(#a3)"/>
+<path class="e" d="M400 620H420"/>
+<path class="e" d="M640 620H658" marker-end="url(#a3)"/>
+
+<path class="e" d="M820 648V666M105 666H880"/>
+<path class="e" d="M105 666V686" marker-end="url(#a3)"/><path class="e" d="M295 666V686" marker-end="url(#a3)"/><path class="e" d="M485 666V686" marker-end="url(#a3)"/><path class="e" d="M675 666V686" marker-end="url(#a3)"/><path class="e" d="M880 666V686" marker-end="url(#a3)"/>
+<rect class="new" x="20" y="688" width="170" height="66" rx="6"/><text class="t" x="105" y="713" text-anchor="middle">act</text><text class="s" x="105" y="734" text-anchor="middle">go ask ack help arrive</text>
+<rect class="old" x="210" y="688" width="170" height="66" rx="6"/><text class="t" x="295" y="713" text-anchor="middle">moves</text><text class="s" x="295" y="734" text-anchor="middle">↑ ← → STOP</text>
+<rect class="new" x="400" y="688" width="170" height="66" rx="6"/><text class="t" x="485" y="713" text-anchor="middle">gesture</text><text class="s" x="485" y="734" text-anchor="middle">paw tilt nod happy</text>
+<rect class="new" x="590" y="688" width="170" height="66" rx="6"/><text class="t" x="675" y="713" text-anchor="middle">sentence</text><text class="s" x="675" y="734" text-anchor="middle">at most 32 tokens</text>
+<rect class="new" x="780" y="688" width="200" height="66" rx="6"/><text class="t" x="880" y="713" text-anchor="middle">p(act)</text><text class="s" x="880" y="734" text-anchor="middle">→ ask and lost triggers</text>
+</svg>
+</div>
+<figcaption>Checked in the checkpoint: input-embedding rows from 151,646 up are effectively zero (largest entry about 1e-37). The LM-head rows there are copies of the average head row that differ by at most 6e-5. New tokens placed on frozen rows would be invisible going in and tied coming out, so the model could not learn to tell them apart. The adapter rows are therefore required, not optional.</figcaption>
+</figure>
+
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Part</th><th>StreamVLN today</th><th>BiD-VLA</th></tr></thead>
+<tbody>
+<tr><td>Vision tower</td><td>SigLIP fine-tuned by StreamVLN</td><td>Same weights, pinned as a file, hash-checked, frozen</td></tr>
+<tr><td>Projector, pooling, memory</td><td>2-layer MLP, 2×2 pool, 8 × 196 memory tokens</td><td>Unchanged. Exactly 8 memory frames is now enforced (see Training)</td></tr>
+<tr><td>System prompt</td><td>“You are a helpful assistant.”</td><td>The turn protocol: acts, moves, gestures, when to talk</td></tr>
+<tr><td>First user message</td><td>Navigation prompt + instruction</td><td>Same words; later windows add “Conversation so far: …”</td></tr>
+<tr><td>Later user messages</td><td>“you can see &lt;image&gt;.”</td><td>Adds “The person says: “…”” when they spoke</td></tr>
+<tr><td>Output</td><td>4 moves, or moves then STOP</td><td>Act token, then a typed body; talking turns add a gesture and a sentence</td></tr>
+<tr><td>Vocabulary</td><td>151,648 tokens with &lt;memory&gt; (152,064 rows)</td><td>+ 9 special tokens with trainable input and output rows</td></tr>
+<tr><td>Decoding</td><td>Greedy, unconstrained</td><td>Greedy under a finite-state grammar; p(act) read at the first step</td></tr>
+<tr><td>Context reset</td><td>Every 32 steps (8 model calls)</td><td>Every 8 turns: talking turns take no steps, so turns are counted, not steps</td></tr>
+<tr><td>Trainable</td><td>LoRA on the LLM, in our earlier runs</td><td>LoRA on the LLM + 18 adapter rows (64,512 parameters)</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="turns">
+<div class="wrap">
+<h2>Every reply is one typed turn, and the decoder cannot produce anything else</h2>
+<p>The act token comes first, so the decision to talk is a single probability at one position, easy to calibrate and to evaluate. Moves come next, then the gesture and the sentence, in the order the robot performs them. A go turn is 6 tokens: act + 4 moves + <code>&lt;|im_end|&gt;</code>. StreamVLN's was 5.</p>
+<div class="turns">
+<div class="turn"><h4>go</h4><div class="toks"><span class="k a">&lt;|go|&gt;</span><span class="k">↑</span><span class="k">↑</span><span class="k">←</span><span class="k">↑</span><span class="k e">&lt;|im_end|&gt;</span></div><p>Walks the four moves. Silent. Most turns.</p></div>
+<div class="turn"><h4>ask</h4><div class="toks"><span class="k a">&lt;|ask|&gt;</span><span class="k">←</span><span class="k">←</span><span class="k g">&lt;|g:paw|&gt;</span><span class="say">Do you mean the grey box or the blue box?</span><span class="k e">&lt;|im_end|&gt;</span></div><p>Turns to the look-alikes (turns only, never ↑), raises a paw, asks, then listens.</p></div>
+<div class="turn"><h4>ack</h4><div class="toks"><span class="k a">&lt;|ack|&gt;</span><span class="k g">&lt;|g:nod|&gt;</span><span class="say">Got it, the grey box.</span><span class="k e">&lt;|im_end|&gt;</span></div><p>Right after the person answers: nods, confirms, takes the next turn at once.</p></div>
+<div class="turn"><h4>help</h4><div class="toks"><span class="k a">&lt;|help|&gt;</span><span class="k g">&lt;|g:tilt|&gt;</span><span class="say">I didn't see where you pointed. Can you point again?</span><span class="k e">&lt;|im_end|&gt;</span></div><p>Cannot tell where to go, or the lost monitor fired: tilts, asks to be shown, listens.</p></div>
+<div class="turn"><h4>arrive</h4><div class="toks"><span class="k a">&lt;|arrive|&gt;</span><span class="k">↑</span><span class="k">STOP</span><span class="k g">&lt;|g:happy|&gt;</span><span class="say">I'm at the dustbin.</span><span class="k e">&lt;|im_end|&gt;</span></div><p>Last moves, stops, wiggles, reports. The episode ends; it listens 8 s for more.</p></div>
+</div>
+
+<div class="cols">
+<div>
+<div class="codehead"><h3>Turn grammar</h3><button type="button" data-copy="gram" id="copy-gram">Copy</button></div>
+<pre id="gram">turn     = ( go | ask | ack | help | arrive ) "&lt;|im_end|&gt;"
+go       = "&lt;|go|&gt;" move move move move
+ask      = "&lt;|ask|&gt;" spin{0..3} gesture sentence
+ack      = "&lt;|ack|&gt;" gesture sentence
+help     = "&lt;|help|&gt;" gesture sentence
+arrive   = "&lt;|arrive|&gt;" move{0..3} "STOP" gesture sentence
+move     = "↑" | "←" | "→"
+spin     = "←" | "→"
+gesture  = "&lt;|g:paw|&gt;" | "&lt;|g:tilt|&gt;" | "&lt;|g:nod|&gt;" | "&lt;|g:happy|&gt;"
+sentence = 1..32 ordinary tokens: no special
+           tokens, arrows or newlines</pre>
+<p class="note">Why these bounds: StreamVLN's chunks hold 4 actions and the final chunk holds STOP, so arrive and ask carry 0–3 moves before the stop or the question. All 796 ask episodes in SYN-v1 turn in place and never step forward, so ask allows turns only.</p>
+</div>
+<div>
+<h3>Gesture tokens and what the Go2 does</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Token</th><th>Go2 command</th><th>Labelled on</th></tr></thead>
+<tbody>
+<tr><td><code>&lt;|g:paw|&gt;</code></td><td>Hello (sport API 1016), raise and wave a front paw</td><td>Every ask; arrive when called to the person (“Come here and stop”)</td></tr>
+<tr><td><code>&lt;|g:tilt|&gt;</code></td><td>Euler (1007) roll, then level: a head tilt seen from the front</td><td>Help</td></tr>
+<tr><td><code>&lt;|g:nod|&gt;</code></td><td>Euler (1007) two pitch dips, then level</td><td>Ack</td></tr>
+<tr><td><code>&lt;|g:happy|&gt;</code></td><td>Content (1020)</td><td>Arrive at an object or spot</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Hello and Content are already in <code>tricks/catalog.py</code>. Euler (1007) is new to the stack: its roll and pitch limits get measured on Roxy before training data is fixed. Every gesture moves the camera, so the executive takes the next frame only after the command ends and the robot stands level.</p>
+</div>
+</div>
+
+<div class="codehead"><h3>System prompt (replaces “You are a helpful assistant.”)</h3><button type="button" data-copy="sys" id="copy-sys">Copy</button></div>
+<pre id="sys">You are Roxy, a four-legged robot. A person tells you where to go, often by pointing, and you talk with them while you do it. Start every reply with one act token.
+&lt;|go|&gt;: four moves.
+&lt;|arrive|&gt;: your last moves, then STOP, then a gesture and one short sentence saying where you are.
+&lt;|ask|&gt;: when more than one object fits the pointing and the words, turn toward them, then a gesture and one short question.
+&lt;|help|&gt;: when you cannot tell where to go, a gesture and one short request to be shown.
+&lt;|ack|&gt;: right after the person answers you, a gesture and a few words confirming the answer.
+Moves: ↑ forward 25 cm, ← turn left 15 degrees, → turn right 15 degrees.
+Gestures: &lt;|g:paw|&gt; raise a paw, &lt;|g:tilt|&gt; tilt, &lt;|g:nod|&gt; nod, &lt;|g:happy|&gt; happy wiggle.
+Speak only when it helps, and never ask when the target is clear.</pre>
+<div class="codehead"><h3>User turns (StreamVLN's navigation prompt kept word for word)</h3><button type="button" data-copy="usr" id="copy-usr">Copy</button></div>
+<pre id="usr">window start: You are an autonomous navigation assistant. Your task is to {instruction} Devise an action sequence to follow the instruction using the four actions: TURN LEFT (←) or TURN RIGHT (→) by 15 degrees, MOVE FORWARD (↑) by 25 centimeters, or STOP.[ Conversation so far: {exchanges}][ These are your historical observations: &lt;memory&gt;.] {conjunction}&lt;image&gt;.
+other turns:  [The person says: "{words}" ]{conjunction}&lt;image&gt;.
+exchanges:    you asked "{question}"; the person said "{answer}"; you said "{ack}"   (last 3 exchanges)</pre>
+<p class="note">One protocol module renders these strings for the dataset, the server and the evaluator. Upstream does not: its trainer writes “These are your historical observations: &lt;memory&gt;.” while its agent writes “You have visited these areas &lt;memory&gt;.”. BiD-VLA uses the training sentence everywhere.</p>
+</div>
+</section>
+
+<section class="band alt" id="runtime">
+<div class="wrap">
+<h2>At run time the executive closes the loop and owns safety; the VLA owns every word and gesture</h2>
+<div class="steps">
+<div><b>Act</b><p>Robot still and level. Take a frame, add the person's words if any, call <code>/turn</code>. The KV cache lives in the server per episode; <code>/reset</code> starts one.</p></div>
+<div><b>Execute</b><p>Moves through <code>cmd_vel</code> in 25 cm and 15° steps, as <code>navila_node</code> does now. Then gesture and speech together; the mic is muted while Roxy speaks.</p></div>
+<div><b>Next</b><p>go → act again. ack → act again at once. ask, help → listen. arrive → done, then listen 8 s for a follow-up.</p></div>
+<div><b>Listen</b><p>Up to 10 s without the wake phrase. The reply becomes “The person says: …” in the next turn. With no reply, the question is repeated once (forced ask), then Roxy holds still.</p></div>
+</div>
+<div class="cols">
+<div>
+<h3>Triggers read the model's own uncertainty</h3>
+<ul>
+<li><b>Ask threshold.</b> The executive sends τ<sub>ask</sub> with each turn, and the server returns p(act) from the first decoding step. If p(ask) reaches τ<sub>ask</sub> while go is the top act, the server forces <code>&lt;|ask|&gt;</code> and the model writes the question. τ<sub>ask</sub> is set on the validation split (118 ask, 98 go) for a chosen false-ask rate, following the calibrated-asking idea of KnowNo.</li>
+<li><b>Lost monitor.</b> It forces <code>&lt;|help|&gt;</code> when any of these holds:<ul><li>30 turns pass without arrive (the longest training episode is 84 steps, 21 turns).</li><li>Three turns in a row turn back and forth with no ↑.</li><li>Move-token entropy stays above the 95th percentile of successful validation episodes for 3 turns.</li></ul>The model then words the request (data set D4).</li>
+<li><b>Question cap.</b> At most 2 questions per episode, then help.</li>
+</ul>
+</div>
+<div>
+<h3>Safety stays outside the model</h3>
+<ul>
+<li>“Stop” or the stop hand sign ends the episode with StopMove at once, as today.</li>
+<li>The joystick still overrides through <code>twist_mux</code> priority 10.</li>
+<li>No gesture while moving, and no frame taken while a gesture runs.</li>
+<li>The camera must be the Orbbec (<code>CAMERA=orbbec</code>). SYN-v1 renders the Orbbec at 640×480, fx 461, 0.68 m. The Go2 front camera sees a different picture.</li>
+<li>Speech during a go turn is queued into the next turn. Only answers to questions are trained in v1.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="episode">
+<div class="wrap">
+<h2>An ambiguity episode, turn by turn, including the window reset</h2>
+<p>This is a heldout_ask-style episode: two boxes lie within 10° of the pointing line, and the instruction names only “box”. The last column says where v1 gets the label for each turn.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Turn</th><th>Robot receives</th><th>VLA emits</th><th>Robot does</th><th>Labelled from</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>System prompt; “…Your task is to Go to that box and stop. …”; you can see [frame 0]</td><td><code>&lt;|go|&gt;←←←←</code></td><td>Turns 60° left, toward the pointing</td><td>Ask episode: its orientation turns</td></tr>
+<tr><td>1</td><td>there is [frame 4]</td><td><code>&lt;|ask|&gt;←←&lt;|g:paw|&gt;</code> Do you mean the grey box or the blue box?</td><td>Turns 30°, raises a paw, asks, listens</td><td>Ask episode: <code>meta.question</code>, candidate order shuffled</td></tr>
+<tr class="human"><td>Person</td><td>“The grey one.”</td><td></td><td></td><td>Template filled from the question's colours</td></tr>
+<tr><td>2</td><td>The person says: “The grey one.” in front of you is [frame 6]</td><td><code>&lt;|ack|&gt;&lt;|g:nod|&gt;</code> Got it, the grey box.</td><td>Nods, confirms, next turn at once</td><td>Template (D2)</td></tr>
+<tr><td>3–7</td><td>you can see [frame]</td><td><code>&lt;|go|&gt;↑↑↑↑</code></td><td>Walks to the grey box</td><td>D5 only: needs <code>spec.json</code></td></tr>
+<tr class="reset"><td>8</td><td>Window full, KV cache cleared. New context: system prompt; navigation prompt + instruction; Conversation so far: you asked “Do you mean the grey box or the blue box?”; the person said “The grey one.”; you said “Got it, the grey box.”; These are your historical observations: [8 memory frames]; you can see [frame]</td><td><code>&lt;|go|&gt;↑↑→↑</code></td><td>Walks on, still knowing which box</td><td>D5</td></tr>
+<tr><td>last</td><td>you can see [frame]</td><td><code>&lt;|arrive|&gt;↑STOP&lt;|g:happy|&gt;</code> I'm at the grey box.</td><td>Stops, wiggles, reports</td><td>Go episodes (D1). The colour needs <code>spec.json</code></td></tr>
+</tbody>
+</table>
+</div>
+<p class="flag">Without the conversation line, turn 8 would forget the answer. StreamVLN throws away the whole dialogue every 32 steps, and only frames survive in its memory. This line is the language part of the memory, the counterpart of the 8 memory frames.</p>
+</div>
+</section>
+
+<section class="band alt" id="data">
+<div class="wrap">
+<h2>SYN-v1 supervises every act; only the walk after an answer needs the generator's spec files</h2>
+<p class="note">On the dataset size: SYN-v1 has 6,225 episodes. The ≈106,000 figure is frames: train 102,717 + heldout_ask 3,163 = 105,880. No larger synthetic set is on aberdeen.</p>
+<div class="bars" role="img" aria-label="Turn labels per act in the training split: go 22,438, arrive 4,903, ask 678, ack 492, help 300, plus 1,000 forced help bodies.">
+<div class="bar"><span>go</span><div><i style="width:100%"></i></div><b>22,438</b></div>
+<div class="bar"><span>arrive</span><div><i class="n" style="width:21.9%"></i></div><b>4,903</b></div>
+<div class="bar"><span>help, wording only</span><div><i class="n" style="width:4.5%"></i></div><b>1,000</b></div>
+<div class="bar"><span>ask</span><div><i class="n" style="width:3.0%"></i></div><b>678</b></div>
+<div class="bar"><span>ack</span><div><i class="n" style="width:2.2%"></i></div><b>492</b></div>
+<div class="bar"><span>help</span><div><i class="n" style="width:1.3%"></i></div><b>300</b></div>
+</div>
+<p class="note">Turn labels in the training split, counted from the annotations, with 15% of ask and ambiguity-go episodes held out by episode-id hash. Go is 22,128 turns from go episodes plus 310 turn-in-place chunks before a question. Ask and help are about 3% of turns: hence class weights on the act token, and ask samples drawn twice per epoch.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Set</th><th>From SYN-v1</th><th>Built how</th><th>Samples / epoch</th><th>Trains</th></tr></thead>
+<tbody>
+<tr><td>D1 go, arrive</td><td>train/core 2,999, long_horizon 1,000, no_pointing 300, ambiguity go 604</td><td>StreamVLN's chunks of 4. The chunk holding STOP becomes arrive, with a gesture and a sentence from the target noun.</td><td>5,381 windows</td><td>go, arrive</td></tr>
+<tr><td>D2 ask, ack</td><td>heldout_ask 678</td><td>Orientation chunks are go. The last chunk is ask, worded from <code>meta.question</code>. For the 492 colour questions, a templated answer (“The grey one.”) and an ack follow.</td><td>678 × 2</td><td>ask, ack</td></tr>
+<tr><td>D3 help</td><td>no_pointing 300, same frames</td><td>Instruction swapped to “Go there and stop.” while the person is not pointing, so the right reply is help. The original stays in D1: a minimal pair.</td><td>300</td><td>help</td></tr>
+<tr><td>D4 help wording</td><td>long_horizon 1,000</td><td>At one random turn ≥ 2, <code>&lt;|help|&gt;</code> is given as input with no loss, and the earlier turns carry no loss either. Only the gesture and the sentence are trained, exactly as the lost monitor will use them.</td><td>1,000</td><td>help gesture and sentence</td></tr>
+<tr><td>D5 after an answer</td><td>ambiguity-go and T5 broom episodes with same-class distractors</td><td>Needs <code>spec.json</code>. The ask and answer go in as context with no loss, followed by the real trajectory to the named colour. Also adds colours to arrive sentences and left/right answers for the 216 “Which … do you mean?” questions.</td><td>≈700–900 (estimate, to be counted)</td><td>go after an answer, the conversation line</td></tr>
+</tbody>
+</table>
+</div>
+<div class="cols">
+<div>
+<h3>Held out</h3>
+<ul>
+<li><b>Validation:</b> 118 ask and 98 ambiguity-go episodes (15% by episode-id hash). Used to set τ<sub>ask</sub> and to choose the checkpoint.</li>
+<li><b>Test (never trained):</b> the unseen house mp3d-17DRP5sb8fy. It holds 40 ambiguity episodes (18 ask), 128 ambiguity-pair episodes (64 pairs), 180 core, 50 long horizon and 30 no-pointing, plus their 30 “Go there” help variants.</li>
+</ul>
+</div>
+<div>
+<h3>Sentences are templates, filled from the episode</h3>
+<p>The model fills 4–6 wordings per act from the metadata: the target noun, the candidate colours from the question, and “here” for a floor spot. Examples: “I'm at the dustbin.”, “Here I am!” (called to the person, with paw), “Which fan do you mean?”, “Sorry, I missed where you pointed. Could you show me?”. The model learns these forms, not free chat.</p>
+<p class="note">Upstream's dataset drops episodes with fewer than 4 entries. That would remove 353 of the 796 ask episodes, so BiD-VLA keeps every episode, as <code>study_dataset.py</code> already does.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="training">
+<div class="wrap">
+<h2>QLoRA from the base checkpoint, with trainable rows for the new tokens</h2>
+<div class="cols">
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Setting</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Start from</td><td>StreamVLN-7B real-world checkpoint, the one every run has used, with the fine-tuned SigLIP pinned. Not run1-syn-v1: its LoRA learned plain-SigLIP features.</td></tr>
+<tr><td>Frozen</td><td>SigLIP, projector, 4-bit Qwen2 base, all existing embedding and LM-head rows</td></tr>
+<tr><td>Trained</td><td>LoRA r 64, α 128, dropout 0.05 on q k v o gate up down, as in sinj-raw-s0. Plus 9 input and 9 output adapter rows, each starting as the mean of its words' rows (“ask”, “question”, “nod”, …).</td></tr>
+<tr><td>Precision</td><td>NF4 base, fp16 compute, SDPA. These are Turing cards: no bf16, no FlashAttention 2.</td></tr>
+<tr><td>Optimiser</td><td>AdamW: lr 1e-4 for LoRA and 5e-4 for the adapter rows, cosine schedule, 3% warm-up, no weight decay</td></tr>
+<tr><td>Batch</td><td>1 window × 8 accumulation. A window is up to 8 turns, at most 8,192 tokens.</td></tr>
+<tr><td>Length</td><td>2 epochs of 8,037 samples, ≈2,000 optimiser steps</td></tr>
+<tr><td>Time</td><td>About 10–15 h on an RTX 6000 at sinj-raw-s0's rate (17–27 s a step), longer on the RTX 5000. Short ask and help samples bring it down.</td></tr>
+<tr><td>GPU</td><td>GPU 2 (RTX 5000, 16 GB) is free. GPU 1 (RTX 6000, 24 GB) has 6.4 GB taken by the live server. Peak memory is estimated at 12–14 GB; a 20-step dry run measures it before the full run.</td></tr>
+<tr><td>Checkpoints</td><td>Every 200 steps. The trainer's own save keeps only LoRA, so a callback also writes the adapter rows.</td></tr>
+</tbody>
+</table>
+</div>
+<div>
+<h3>Loss, by token type</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Tokens</th><th>Weight</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Moves ↑ ← → STOP</td><td>1.0</td><td>The navigation skill, as in StreamVLN</td></tr>
+<tr><td>Act</td><td>1.0, class weight ∝ 1/√frequency</td><td>Ask and help are about 3% of turns</td></tr>
+<tr><td>Gesture</td><td>0.5</td><td>One token per talking turn</td></tr>
+<tr><td>Sentence and its <code>&lt;|im_end|&gt;</code></td><td>0.5, averaged per turn</td><td>A 15-token sentence must not outweigh 4 moves</td></tr>
+<tr><td>Chat-template tokens</td><td>0.1</td><td>Upstream labels them; trivially predictable</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Train and serve read the same code</h3>
+<ul>
+<li>One protocol module covers prompts, chunking, the conversation line, memory sampling and the grammar.</li>
+<li>Exactly 8 memory frames, at indices ⌊i·S/8⌋ for i = 0…7, where S is the number of steps before the window. This is StreamVLN's own rule when S is a multiple of 8, and it stays defined when talking turns move the window off multiples of 32. The encoder takes the first 8 images as memory, so any other count would silently mix memory and current frames.</li>
+<li>Upstream's eval code is not changed. BiD-VLA brings its own dataset, agent and server, the way <code>train_lora.py</code> wraps the trainer today.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="vision">
+<div class="wrap">
+<h2>StreamVLN's fine-tuned SigLIP gets pinned as a file and checked by hash</h2>
+<div class="cols">
+<div>
+<p>StreamVLN trained its vision tower: its config lists <code>mm_vision_tower</code> in the tunable parts, at lr 5e-6. The checkpoint's 421 tower tensors differ from google/siglip-so400m-patch14-384 by 2.6% relative L2, up to 11% in single layers. On our frames the two give features with cosine ≈0.5 (team measurement, <code>training/streamvln/README.md</code>).</p>
+<p><b>Where it breaks:</b> a LoRA run sets the tunable parts to <code>mm_lora_layer</code>. LLaVA then builds the tower config-only, drops the checkpoint's tower (“Some weights … were not used”) and later loads the hub SigLIP. Nothing fails; the LLM just sees features from a different encoder.</p>
+<h3>The fix, three layers deep</h3>
+<ol>
+<li><b>Export once:</b> <code>~/deictic/models/siglip-so400m-streamvln-ft</code>, the hub SigLIP folder with its 421 vision tensors replaced by StreamVLN's. <code>mm_vision_tower</code> points there, so every load path gets the fine-tuned tower, patched or not.</li>
+<li><b>Hash:</b> SHA-256 over the 421 tensors, stored with the export. Trainer, evaluator and server recompute it after loading and refuse to start on a mismatch.</li>
+<li><b>Frozen:</b> the tower is never trained here, so one hash holds for every checkpoint of the project.</li>
+</ol>
+</div>
+<div>
+<h3>What each run actually loaded (aberdeen logs, 14 Dec)</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Run</th><th>Loaded by</th><th>Tower</th></tr></thead>
+<tbody>
+<tr><td>run1-syn-v1 (workstation)</td><td>Upstream trainer, before the 11 Dec patch</td><td>Plain SigLIP (per README)</td></tr>
+<tr><td>sinj-raw-s0-lora</td><td>Upstream trainer + <code>vision_tower.py</code></td><td>Dropped, then restored: fine-tuned</td></tr>
+<tr><td>streamvln-s1r1-* adapters</td><td><code>streamvln_lora.load_model</code></td><td>Built with weights, checkpoint loaded: fine-tuned</td></tr>
+<tr><td>Live <code>robot_server.py</code>, port 8001</td><td><code>streamvln_lora.load_model</code></td><td>Fine-tuned (no unused-weights warning)</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">If run1-syn-v1 serves as a baseline, evaluate it with <code>--vision siglip</code> so it sees the encoder it was trained on.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="evaluation">
+<div class="wrap">
+<h2>Navigation must not get worse, and asking must beat the entropy baseline</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Question</th><th>Metric</th><th>Data</th><th>Proposed bar</th></tr></thead>
+<tbody>
+<tr><td>Does talking cost navigation?</td><td>First-action and per-step accuracy, teacher-forced (<code>eval_openloop.py</code>)</td><td>Test core 180, long horizon 50, no-pointing 30</td><td>Within 2 points of a go-only LoRA trained with the same recipe and steps</td></tr>
+<tr><td>Does it ask when it should?</td><td>AUROC of p(ask), ask vs go</td><td>Test ambiguity + pairs: 82 ask, 86 go</td><td>Above the go-only model's first-action-entropy AUROC, with the 95% bootstrap interval clear of it</td></tr>
+<tr><td>Both members of a pair right?</td><td>Asks on the ambiguous member and goes on the clear one</td><td>64 test pairs</td><td>Reported</td></tr>
+<tr><td>Is the question right?</td><td>Colour and noun precision and recall against <code>meta.question</code></td><td>Test ask episodes</td><td>Reported</td></tr>
+<tr><td>Is the report right?</td><td>Arrive sentence names the target class</td><td>All test go episodes</td><td>Reported</td></tr>
+<tr><td>Help when it can't tell?</td><td>Help recall on the “Go there” variants; false help on the originals</td><td>Test no-pointing, 30 + 30</td><td>Reported</td></tr>
+<tr><td>Always parseable?</td><td>Turns that parse</td><td>Everything</td><td>100%, guaranteed by the grammar</td></tr>
+<tr><td>Does the loop work?</td><td>Success, wrong-target rate, questions per episode, success after a question</td><td>Isaac closed loop on the test house, with a scripted person answering from <code>spec.json</code></td><td>After open loop passes</td></tr>
+<tr><td>On Roxy?</td><td>The same, with two look-alike chairs</td><td>S1-R1-style setup</td><td>After Isaac</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Related work behind these choices: StreamVLN (Wei et al., 2025) for the base. VNLA (Nguyen et al., 2019) and CVDN (Thomason et al., 2019) for navigation with dialogue. KnowNo (Ren et al., 2023) for calibrated asking. The self-monitoring agent (Ma et al., 2019) for progress-based lost detection. QLoRA (Dettmers et al., 2023) for training.</p>
+</div>
+</section>
+
+<section class="band alt" id="risks">
+<div class="wrap">
+<h2>What SYN-v1 cannot teach yet</h2>
+<div class="cols">
+<ul>
+<li><b>The walk after an answer.</b> No SYN-v1 episode continues after the question. Without D5, the turn after ack relies on the go skill plus the conversation line. The full fix is SYN-v2 episodes that carry on once the person answers: a generator change.</li>
+<li><b>Lost mid-route.</b> There are no natural examples. The monitor decides and the VLA words it (D4). SYN-v2 could add a moved or hidden target and a robot pushed off its route.</li>
+<li><b>Sentences are templated.</b> They are reliable but narrow. Paraphrase augmentation comes later; free chat stays with Gemini.</li>
+<li><b>Gesture choice follows a table.</b> The token is learned, but its policy is the table's. Richer choices need people to rate gestures.</li>
+</ul>
+<ul>
+<li><b>Hand-sign answers</b> (thumbs up or down) have an input path but no training data in v1.</li>
+<li><b>Scan furniture.</b> HM3D houses contain their own chairs and boxes. The ambiguity labels count only placed props, so a few go labels may look ambiguous in the picture.</li>
+<li><b>Sim to real.</b> SYN-v1 is Isaac renders. Real-world numbers need the Orbbec and a Roxy test.</li>
+<li><b>Gestures move the camera.</b> Frames are taken only after a gesture ends and the robot stands level.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band" id="decisions">
+<div class="wrap">
+<h2>Eight decisions to approve before training starts</h2>
+<ol class="dec">
+<li><b>Act-first typed turns with five acts:</b> go, ask, ack, help, arrive. The alternative, moves first with an optional talk segment, spreads the ask decision over several positions, where it cannot be calibrated.</li>
+<li><b>Four gesture tokens:</b> paw (Hello 1016), tilt and nod (Euler 1007), happy (Content 1020), labelled by the function table above.</li>
+<li><b>New special tokens with a trainable token adapter</b> (9 + 9 rows), rather than plain-word markers. Required: the base rows are effectively zero going in and near-identical coming out.</li>
+<li><b>The system prompt carries the protocol.</b> StreamVLN's navigation prompt stays word for word.</li>
+<li><b>A conversation-so-far line</b> goes into every new 8-turn window.</li>
+<li><b>heldout_ask goes into training</b> (85 / 15 by episode-id hash), and final numbers come only from the unseen-house test split.</li>
+<li><b>Copy <code>data/synthetic/SYN-v1/**/spec.json</code> from the workstation</b> (a few MB) to build D5. Without it, train D1–D4 now and add D5 later.</li>
+<li><b>Start from the base StreamVLN checkpoint</b> with the pinned fine-tuned SigLIP. run1-syn-v1 serves only as a baseline, run with <code>--vision siglip</code>.</li>
+</ol>
+<footer>
+<p>Numbers on this page were read on 14 Dec 2026 from three places:</p>
+<ul>
+<li><code>data/streamvln/SYN-v1</code>: annotations, frame counts and the 15% split</li>
+<li>The StreamVLN checkpoint: config, tokenizer ids and embedding rows</li>
+<li>The aberdeen run logs</li>
+</ul>
+<p>Three figures are estimates, not measurements: D5's size, the training time and the peak GPU memory. Source file: <code>docs/bidirectional/architecture.html</code>.</p>
+</footer>
+</div>
+</section>
+
+<script>
+{
+  for (const b of document.querySelectorAll('button[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const t = document.getElementById(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Select the text to copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>
