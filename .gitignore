@@ -71,3 +71,7 @@ venv/
 .idea/
 .DS_Store
 .claude/settings.local.json
+
+# MediaPipe task models (downloaded, not committed)
+models/
+*.task
