@@ -14,17 +14,28 @@
 # Environment: METHODS, SEEDS (0), PREFIX (sinj), GPU (one card by its nvidia-smi index; required for smoke,
 # train and eval), REAL_REPEAT (5: S1-R1's 190 episodes x 5 are ~16% of the mix), LORA_R (64),
 # MEM_GB (cap on this process's GPU memory, to stay out of other people's way on a shared card; 0 = none).
+# ROUND=2: every synthetic set and S1-R1 + S2-R2 + S3-R2 (streamvln_sets --round 2), PREFIX sinj2, REAL_REPEAT 2
+# (604 real train episodes x 2 are ~14% of the mix).
 set -euo pipefail
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 ROOT=${ROOT:-$(dirname "$REPO")}
-INJ=${INJ:-$REPO/data/streamvln/inj}
 METHODS=${METHODS:-raw text_oracle give_ray eye_tip_2d highlight text_est}
 SEEDS=${SEEDS:-0}
+STEP=${1:-}
+SYN=train/core,train/long_horizon,train/no_pointing,train/ambiguity
+TESTS=test/core,test/long_horizon,test/no_pointing,test/ambiguity,test/ambiguity_pairs,test/S1-R1
+if [ "${ROUND:-1}" = 2 ]; then
+    INJ=${INJ:-$REPO/data/streamvln/inj2} PREFIX=${PREFIX:-sinj2} REAL_REPEAT=${REAL_REPEAT:-2} REAL_SETS="S1-R1 S2-R2 S3-R2"
+    TITLE="SYN-v1/v2/v3 + S1-R1, S2-R2, S3-R2"
+    SYN+=,train/multistep_v2,train/multistep_named_v2,train/core_v3,train/recovery_v3
+    TESTS+=,test/S2-R2,test/S3-R2,test/multistep_v2,test/multistep_named_v2,test/recovery_v3
+fi
+INJ=${INJ:-$REPO/data/streamvln/inj}
 PREFIX=${PREFIX:-sinj}
 REAL_REPEAT=${REAL_REPEAT:-5}
-STEP=${1:-}
-TESTS=test/core,test/long_horizon,test/no_pointing,test/ambiguity,test/ambiguity_pairs,test/S1-R1
+REAL_SETS=${REAL_SETS:-S1-R1}
+TITLE=${TITLE:-SYN-v1 + S1-R1}
 export STREAMVLN_DIR=${STREAMVLN_DIR:-$ROOT/StreamVLN}
 # StreamVLN's trainer picks the tokenizer by "qwen" in the model path: our copy under its original name
 qwen=$ROOT/models/StreamVLN_Video_qwen_1_5_r2r_rxr_envdrop_scalevln_real_world
@@ -39,8 +50,8 @@ need_gpu() {
     export CUDA_VISIBLE_DEVICES=$GPU
 }
 folders() {  # the same mix for every method
-    local f=train/core,train/long_horizon,train/no_pointing,train/ambiguity i
-    for ((i = 0; i < REAL_REPEAT; i++)); do f+=,train/S1-R1; done
+    local f=$SYN i r
+    for ((i = 0; i < REAL_REPEAT; i++)); do for r in $REAL_SETS; do f+=,train/$r; done; done
     echo "$f"
 }
 finished() { [ -f "$1/adapter_config.json" ] && [ -f "$1/non_lora_trainables.bin" ]; }
@@ -85,7 +96,7 @@ eval)
     done ;;
 report)
     "$PY" "$REPO/training/streamvln/report_study.py" --eval "$ROOT/runs/$PREFIX-eval" --out "$ROOT/runs/$PREFIX-report" \
-        --methods "$METHODS" ;;
+        --methods "$METHODS" --title "$TITLE" ;;
 *)
     sed -n '2,20p' "$0"; exit 1 ;;
 esac

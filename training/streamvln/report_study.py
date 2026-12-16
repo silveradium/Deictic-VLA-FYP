@@ -6,6 +6,9 @@ The score is the first move (left / right / forward), decided from frame 0 alone
   synthetic, unnamed   "go there" / "come here" in the unseen house: only the gesture says where. The main one
   synthetic, named     "go to that chair": the object may be found without the gesture
   S1-R1                23 real episodes of the training room
+  S2-R2, S3-R2         real sessions of round 2 (sinj2), 23 and 28 test episodes
+  multi-step, recovery SYN-v2's and SYN-v3's test sets (round 2), kept apart so the two groups above stay
+                       comparable with round 1
   no pointing          named object, person not pointing: plain instructions still work
 "Gesture removed" is the same masked frame and original instruction for every method. The synthetic test
 episodes all come from one house, so the intervals say nothing about other houses.
@@ -22,13 +25,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from injection_report import mcnemar_p, pct_ci  # noqa: E402
 
 MAIN = "synthetic, unnamed"
-GROUPS = (MAIN, "synthetic, named", "S1-R1", "no pointing")
+REAL = ("S1-R1", "S2-R2", "S3-R2")
+GROUPS = (MAIN, "synthetic, named", *REAL, "multi-step (SYN-v2)", "recovery (SYN-v3)", "no pointing")
 
 
 def group(e: dict) -> str:
-    if e["subset"] == "test/S1-R1":
-        return "S1-R1"
-    if e["subset"] == "test/no_pointing":
+    sub = e["subset"].split("/", 1)[1]
+    if sub in REAL:
+        return sub
+    if sub.endswith("_v2"):
+        return "multi-step (SYN-v2)"
+    if sub.endswith("_v3"):
+        return "recovery (SYN-v3)"
+    if sub == "no_pointing":
         return "no pointing"
     return "synthetic, named" if e["named"] else MAIN
 
@@ -47,6 +56,7 @@ def main():
     ap.add_argument("--eval", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--methods", required=True)
+    ap.add_argument("--title", default="SYN-v1 + S1-R1")
     args = ap.parse_args()
     methods = args.methods.replace(",", " ").split()
     runs = {}
@@ -61,7 +71,7 @@ def main():
     if not anyrun:
         sys.exit(f"no results in {args.eval}")
 
-    L = ["# Gesture injection study: StreamVLN on SYN-v1 + S1-R1", "",
+    L = [f"# Gesture injection study: StreamVLN on {args.title}", "",
          "First move correct (left / right / forward), percent, 95% bootstrap interval over episodes.", ""]
     for g in GROUPS:
         gold = [e["first"]["gt"] for e in anyrun.values() if group(e) == g]
@@ -85,7 +95,7 @@ def main():
                             f"{100 * sum(e['action_acc'] * e['n_actions'] for e in es) / steps:.1f} |" if es else "- | - |"))
         L.append("")
         names = [m for m in methods if (m, 0) in runs]
-        if g in (MAIN, "S1-R1") and len(names) > 1:
+        if g in (MAIN, *REAL) and len(names) > 1:
             L += ["McNemar, adapters seed 0: row right & column wrong / the reverse, exact two-sided p "
                   "(not corrected for the number of pairs).", "", "| | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
             for x in names:

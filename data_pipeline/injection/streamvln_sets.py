@@ -2,6 +2,11 @@
 
   python -s -m data_pipeline.injection.streamvln_sets [--workers 8] [--limit 20] [--sheet 8]
 
+Round 2 (sinj2): every synthetic set and every real session with a pointing export, written apart from round 1
+  python -s -m data_pipeline.injection.streamvln_sets --round 2
+  = --syn SYN-v1,SYN-v2,SYN-v3 --real S1-R1=deictic,S2-R2=deictic_s2s3,S3-R2=deictic_s2s3 --out <streamvln>/inj2
+    --real-out <streamvln>/inj2/real
+
 Reads   data/streamvln/SYN-v1/          the converted synthetic set (640 x 480, one frame per 25 cm / 15 deg)
         data/sessions/S1-R1/            the real recordings, split as in navila_mix/deictic/export_report.json
 Writes  data/streamvln/S1-R1/           the real episodes as the same kind of trajectory (+ _flip train copies)
@@ -44,6 +49,17 @@ METHODS = ("raw", "give_ray", "eye_tip_2d", "highlight", "text_est", "text_oracl
 VISUAL = ("give_ray", "eye_tip_2d", "highlight")
 TRAIN = ("core", "long_horizon", "no_pointing", "ambiguity")
 TEST = ("core", "long_horizon", "no_pointing", "ambiguity", "ambiguity_pairs")
+SYN_SETS = {  # version -> split -> its folders; set names outside SYN-v1 carry the version (SYN-v3 has a core too)
+    "SYN-v1": {"train": TRAIN, "test": TEST},
+    "SYN-v2": {"train": ("multistep", "multistep_named"), "test": ("multistep", "multistep_named")},
+    "SYN-v3": {"train": ("core", "recovery"), "test": ("recovery",)},
+}
+ROUNDS = {2: {"syn": "SYN-v1,SYN-v2,SYN-v3", "real": "S1-R1=deictic,S2-R2=deictic_s2s3,S3-R2=deictic_s2s3",
+              "out": "inj2"}}
+
+
+def set_name(version: str, folder: str) -> str:
+    return folder if version == "SYN-v1" else f"{folder}_{version.split('-')[1]}"
 FORWARD, LEFT, RIGHT = 1, 2, 3
 K_SYN = G.Intrinsics(461.3, 461.3, 320.0, 240.0, 640, 480)  # taxonomy.py CAMERA on systhetic-data
 
@@ -163,7 +179,7 @@ def real_episode(job) -> list[dict] | dict:
         entries.append({
             "video": f"images/{vid}", "instructions": [instr], "actions": [-1] + a, "no_stop": not p.complete,
             "split": split,
-            "meta": {"episode_id": vid, "source": "S1-R1", "category": "S1-R1", "response": "go",
+            "meta": {"episode_id": vid, "source": uid.split("_ep_")[0], "category": uid.split("_ep_")[0], "response": "go",
                      "named": first_named(p.instruction), "frame0_back": len(standing) - 1 - pick}})
     return entries
 
@@ -173,10 +189,11 @@ def first_named(text: str) -> bool:
     return instruction_tags(text)["named"]
 
 
-def build_real(sv: Path, mix: Path, sessions: Path, pool, limit: int) -> dict[str, list[dict]]:
-    report = json.loads((mix / "deictic" / "export_report.json").read_text())
-    out = sv / "S1-R1"
-    eps = [e for e in report["per episode"] if e["split"] != "left out"]
+def build_real(session: str, report_path: Path, out: Path, sessions: Path, pool, limit: int) -> dict[str, list[dict]]:
+    """One session's episodes, split as its NaVILA export split them -> <out>/images, train.json, test.json."""
+    report = json.loads(report_path.read_text())
+    eps = [e for e in report["per episode"] if e["split"] != "left out" and e["uid"].startswith(session + "_ep_")]
+    assert eps, f"no {session} episodes in {report_path}"
     if limit:
         eps = eps[:limit]
     jobs = [(sessions / e["uid"].split("_ep_")[0] / ("ep_" + e["uid"].split("_ep_")[1]), e["uid"], e["split"],
@@ -193,7 +210,7 @@ def build_real(sv: Path, mix: Path, sessions: Path, pool, limit: int) -> dict[st
         for i, e in enumerate(entries):
             e["id"] = i
         (out / f"{split}.json").write_text(json.dumps(entries, indent=1))
-    print(f"[real] {len(sets['train'])} train (mirrored included), {len(sets['test'])} test; left out: {left}", flush=True)
+    print(f"[{session}] {len(sets['train'])} train (mirrored included), {len(sets['test'])} test; left out: {left}", flush=True)
     return sets
 
 
@@ -239,7 +256,13 @@ def main():
     data = env_path("DATA_DIR", "data")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--streamvln", type=Path, default=data / "streamvln")
-    ap.add_argument("--mix", type=Path, default=data / "navila_mix", help="for S1-R1's split")
+    ap.add_argument("--mix", type=Path, default=data / "navila_mix", help="the NaVILA exports, for the real splits")
+    ap.add_argument("--round", type=int, choices=sorted(ROUNDS), help="a preset for --syn, --real and --out")
+    ap.add_argument("--syn", default="SYN-v1", help="synthetic sets, comma-separated")
+    ap.add_argument("--real", default="S1-R1=deictic",
+                    help="session=export under --mix whose split it takes, comma-separated")
+    ap.add_argument("--real-out", type=Path, help="where the real trajectories go, one folder per session "
+                    "(default: <streamvln>; round presets: <out>/real)")
     ap.add_argument("--sessions", type=Path, default=data / "sessions")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0, help="episodes per set, to try it")
@@ -247,27 +270,37 @@ def main():
     ap.add_argument("--sheet", type=int, default=8, metavar="N")
     args = ap.parse_args()
     sv, cfg = args.streamvln.resolve(), study_config()
+    if args.round:
+        r = ROUNDS[args.round]
+        args.syn, args.real, args.out = r["syn"], r["real"], args.out or sv / r["out"]
+        args.real_out = args.real_out or args.out / "real"
     out = (args.out or sv / "inj").resolve()
+    real_out = (args.real_out or sv).resolve()
+    real = dict(x.split("=") for x in args.real.split(","))
     for m in VISUAL:
         (out / m / "frame0").mkdir(parents=True, exist_ok=True)
 
     sets = {}
-    for split, cats in (("train", TRAIN), ("test", TEST)):
-        for c in cats:
-            d = sv / "SYN-v1" / split / c
-            es = [e for e in json.loads((d / "annotations.json").read_text()) if e["meta"]["response"] == "go"]
-            sets[(split, c)] = [{**e, "_dir": str(d)} for e in (es[: args.limit] if args.limit else es)]
+    for v in args.syn.split(","):
+        for split, cats in SYN_SETS[v].items():
+            for c in cats:
+                d = sv / v / split / c
+                es = [e for e in json.loads((d / "annotations.json").read_text()) if e["meta"]["response"] == "go"]
+                sets[(split, set_name(v, c))] = [{**e, "_dir": str(d)} for e in (es[: args.limit] if args.limit else es)]
 
     with Pool(args.workers, initializer=_init) as pool:
-        for split, es in build_real(sv, args.mix, args.sessions, pool, args.limit).items():
-            sets[(split, "S1-R1")] = [{**e, "_dir": str(sv / "S1-R1")} for e in es]
+        for session, export in real.items():
+            d = real_out / session
+            for split, es in build_real(session, args.mix / export / "export_report.json", d, args.sessions, pool,
+                                        args.limit).items():
+                sets[(split, session)] = [{**e, "_dir": str(d)} for e in es]
         jobs, gesture = [], {}
         for (_, c), es in sets.items():
             for e in es:
                 uid = e["meta"]["episode_id"]
                 assert uid not in gesture, f"{uid} twice"
                 gesture[uid] = c != "no_pointing"
-                K = K_SYN if c != "S1-R1" else k_real(cfg)
+                K = K_SYN if c not in real else k_real(cfg)
                 jobs.append((uid, Path(e["_dir"]) / e["video"] / "rgb" / "001.jpg",
                              K.mirrored() if uid.endswith("_flip") else K, gesture[uid], out))
         analysis = {}
