@@ -23,6 +23,11 @@ the mid-level speeds (min_ang_speed_deg etc.) for the real Go2.
 navila/step (std_msgs/String, JSON) narrates each episode for the dashboard (scripts/dashboard):
 instruction, every decision with the frames actually sent (thumbnails, oldest first), the
 model's text, the parsed action and latency, then what odometry measured for it.
+
+policy:=streamvln drives with the trained StreamVLN adapter instead (streamvln_client.py, `make demo-gpu
+POLICY=streamvln` on the workstation): the server keeps the episode's memory, so each request carries only the
+current view (whole frame, 640x480, as in training), and every action of the reply is carried out before the next
+frame goes out. A STOP anywhere in the reply ends the episode. Same controller, stops, joystick and dashboard.
 """
 
 import base64
@@ -46,6 +51,8 @@ from std_msgs.msg import String
 from navila_go2.common.client import FrameHistory, NaVilaClient, sample_frames
 from navila_go2.common.mid_level import (FORWARD, STOP, TURN_LEFT, TURN_RIGHT, MidLevelAction, MidLevelConfig,
                                          MidLevelController)
+
+from navila_node.streamvln_client import StreamVlnClient, describe, merge_actions, to_streamvln_view
 
 SPORT_TOPIC = "rt/api/sport/request"
 STOP_MOVE = 1003  # Unitree sport API: StopMove
@@ -122,6 +129,11 @@ class NavilaNode(Node):
         super().__init__("navila_node")
         p = self.declare_parameters("", [
             ("server_url", "http://127.0.0.1:8000"),
+            # navila: NaVILA's server (8 frames per request, one action back); streamvln: the trained
+            # StreamVLN policy server (one frame per request, a chunk of actions back)
+            ("policy", "navila"),
+            # StreamVLN was trained on whole, uncut frames (the dome included): keep 0 unless you retrain with a cut
+            ("streamvln_cut_bottom", 0.0),
             ("camera_topic", "camera/image_raw"),
             ("odom_topic", "odom"),
             ("cmd_topic", "cmd_vel"),
@@ -146,11 +158,17 @@ class NavilaNode(Node):
             ("enable_motion", False),
         ])
         self.cfg = {param.name: param.value for param in p}
+        self.streamvln = self.cfg["policy"] == "streamvln"
+        if self.cfg["policy"] not in ("navila", "streamvln"):
+            raise ValueError(f"policy must be navila or streamvln, not {self.cfg['policy']!r}")
         self.cut_bottom = self.cfg["orbbec_cut_bottom"] if "orbbec" in self.cfg["camera_topic"] else 0.0
+        if self.streamvln:
+            self.cut_bottom = self.cfg["streamvln_cut_bottom"]
 
-        self.client = NaVilaClient(self.cfg["server_url"])
-        self.get_logger().info(f"waiting for NaVILA server {self.cfg['server_url']} ...")
-        self.get_logger().info(f"NaVILA server: {self.client.wait_ready()}")
+        name = "StreamVLN" if self.streamvln else "NaVILA"
+        self.client = (StreamVlnClient if self.streamvln else NaVilaClient)(self.cfg["server_url"])
+        self.get_logger().info(f"waiting for {name} server {self.cfg['server_url']} ...")
+        self.get_logger().info(f"{name} server: {self.client.wait_ready()}")
         self.ctrl = MidLevelController(MidLevelConfig(
             lin_speed=self.cfg["lin_speed"],
             ang_speed=math.radians(self.cfg["ang_speed_deg"]),
@@ -172,6 +190,8 @@ class NavilaNode(Node):
         self.action_t0 = 0.0
         self.exact = None  # an exact move waiting to start (no NaVILA)
         self.exact_running = False
+        self.queue = []  # streamvln: the rest of the last reply's actions, carried out before the next request
+        self.pending_reset = None  # streamvln: (instruction, episode id) sent with the episode's first request
 
         self.cmd_pub = self.create_publisher(Twist, self.cfg["cmd_topic"], 10)
         self.decision_pub = self.create_publisher(String, "navila/decision", 10)
@@ -185,7 +205,8 @@ class NavilaNode(Node):
         self.get_logger().info(
             f"mid level: {self.cfg['lin_speed']} m/s, {self.cfg['ang_speed_deg']} deg/s, "
             f"floor {self.cfg['min_lin_speed']} m/s / {self.cfg['min_ang_speed_deg']} deg/s")
-        self.get_logger().info(f"camera: {self.cfg['camera_topic']} ({self.cfg['image_mode']}, "
+        view = "whole frame 640x480" if self.streamvln else self.cfg["image_mode"]
+        self.get_logger().info(f"policy {name}, camera: {self.cfg['camera_topic']} ({view}, "
                                f"bottom {self.cut_bottom:.0%} cut), "
                                f"waiting for an instruction on navila/instruction")
         if not self.cfg["enable_motion"]:
@@ -193,7 +214,9 @@ class NavilaNode(Node):
 
     # ---------------- callbacks ----------------
     def on_image(self, msg):
-        self.frame = to_navila_view(image_to_rgb(msg), self.cfg["image_mode"], cut_bottom=self.cut_bottom)
+        rgb = image_to_rgb(msg)
+        self.frame = (to_streamvln_view(rgb, self.cut_bottom) if self.streamvln
+                      else to_navila_view(rgb, self.cfg["image_mode"], cut_bottom=self.cut_bottom))
         self.frame_t = time.time()
 
     def on_odom(self, msg):
@@ -205,6 +228,7 @@ class NavilaNode(Node):
         self.ctrl.active = False
         self.future = None  # a reply still in flight is ignored
         self.exact, self.exact_running = None, False
+        self.queue = []
         if not text or text.lower() == "stop":
             self.instruction, self.mode = None, "done"
             self.get_logger().info("stopped by instruction")
@@ -220,14 +244,26 @@ class NavilaNode(Node):
         self.history.reset()
         self.ctrl.reset_heading(self.pose[2])
         self.n_actions = 0
+        self.queue = []
+        self.pending_reset = (self.instruction_for_model(), time.strftime("live-%Y%m%d-%H%M%S"))
         self.get_logger().info(f"new instruction: {self.instruction!r}")
         self.emit("instruction", text=self.instruction)
         self.query()
 
+    def instruction_for_model(self) -> str:
+        """StreamVLN's training instructions end with a period ("Go to that door and stop."); NaVILA's as given."""
+        text = " ".join(self.instruction.split())
+        return text if not self.streamvln or text.endswith((".", "!", "?")) else text + "."
+
     def query(self):
-        self.history.add(self.frame)
-        self.sent_frames = [thumbnail(f) for f in sample_frames(self.history.frames, self.client.num_frames)]
-        self.future = self.client.act_async(self.instruction, self.history)
+        if self.streamvln:
+            self.sent_frames = [thumbnail(self.frame)]
+            self.future = self.client.act_async(self.frame, reset=self.pending_reset)
+            self.pending_reset = None
+        else:
+            self.history.add(self.frame)
+            self.sent_frames = [thumbnail(f) for f in sample_frames(self.history.frames, self.client.num_frames)]
+            self.future = self.client.act_async(self.instruction, self.history)
         self.mode = "thinking"
         self.emit("query", n=self.n_actions + 1, instruction=self.instruction, history=len(self.history))
 
@@ -277,6 +313,26 @@ class NavilaNode(Node):
         self.emit("outcome", n=self.n_actions, action=str(a), asked=round(asked), measured=round(done),
                   unit=unit, seconds=round(time.time() - self.action_t0, 1), timed_out=c.timed_out)
 
+    def run_action(self, action: MidLevelAction, out: dict, frames: list):
+        """Log and show one decided action, then start it, or end the episode on a stop / the action cap."""
+        self.n_actions += 1
+        self.get_logger().info(f"#{self.n_actions:02d} {out['text']!r} -> {action} ({out.get('latency_s', 0.0):.2f}s)")
+        self.decision_pub.publish(String(data=out["text"]))
+        self.emit("decision", n=self.n_actions, instruction=self.instruction, text=out["text"],
+                  action=str(action), kind=action.kind, value=action.value,
+                  latency_s=round(out.get("latency_s", 0.0), 2),
+                  roundtrip_s=round(out.get("roundtrip_s", 0.0), 2), frames=frames)
+        if action.kind == STOP or self.n_actions >= self.cfg["max_actions"]:
+            self.queue = []
+            self.mode, self.instruction = "done", None
+            self.get_logger().info("episode finished" + ("" if action.kind == STOP else " (max_actions)"))
+            self.emit("finished", n=self.n_actions)
+        else:
+            self.ctrl.start(action, self.pose)
+            self.units_recorded = 0
+            self.action_t0 = time.time()
+            self.mode = "executing"
+
     def tick(self):
         now = time.time()
         stale = self.frame is None or self.pose is None or now - self.frame_t > 0.5 or now - self.pose_t > 0.5
@@ -295,34 +351,25 @@ class NavilaNode(Node):
         if self.mode == "thinking" and self.future is not None and self.future.done():
             fut, self.future = self.future, None
             try:
-                action, out = fut.result()
+                reply = fut.result()
             except Exception as e:  # never keep moving on a failed decision
-                self.get_logger().error(f"NaVILA request failed: {e}; stopping")
+                self.get_logger().error(f"{'StreamVLN' if self.streamvln else 'NaVILA'} request failed: {e}; stopping")
                 self.emit("error", error=str(e))
                 self.mode, self.instruction = "done", None
-                action = None
-            if action is not None:
-                self.n_actions += 1
-                self.get_logger().info(f"#{self.n_actions:02d} {out['text']!r} -> {action} ({out['latency_s']:.2f}s)")
-                self.decision_pub.publish(String(data=out["text"]))
-                self.emit("decision", n=self.n_actions, instruction=self.instruction, text=out["text"],
-                          action=str(action), kind=action.kind, value=action.value,
-                          latency_s=round(out.get("latency_s", 0.0), 2),
-                          roundtrip_s=round(out.get("roundtrip_s", 0.0), 2), frames=self.sent_frames)
-                if action.kind == STOP or self.n_actions >= self.cfg["max_actions"]:
-                    self.mode, self.instruction = "done", None
-                    self.get_logger().info("episode finished")
-                    self.emit("finished", n=self.n_actions)
-                else:
-                    self.ctrl.start(action, self.pose)
-                    self.units_recorded = 0
-                    self.action_t0 = time.time()
-                    self.mode = "executing"
+                reply = None
+            if reply is not None and self.streamvln:
+                ids, out = reply
+                actions = merge_actions(ids)
+                out["text"] = f"{describe(ids)}  ({out.get('text') or ''})".replace("  ()", "")
+                self.queue = actions[1:]
+                self.run_action(actions[0], out, self.sent_frames)
+            elif reply is not None:
+                self.run_action(reply[0], reply[1], self.sent_frames)
 
         cmd = (0.0, 0.0, 0.0)
         if self.mode == "executing":
             cmd = self.ctrl.step(self.pose, 1.0 / self.cfg["rate"])
-            while self.units_recorded < self.ctrl.units_done and self.ctrl.active:
+            while not self.streamvln and self.units_recorded < self.ctrl.units_done and self.ctrl.active:
                 self.history.add(self.frame)  # one frame per 25 cm / 15 deg, as in NaVILA's training data
                 self.units_recorded += 1
             if not self.ctrl.active:
@@ -331,6 +378,11 @@ class NavilaNode(Node):
                     self.exact_running, self.mode = False, "done"
                     self.get_logger().info("exact move finished")
                     self.emit("finished", n=1)
+                elif self.queue:  # streamvln: the rest of the reply, without a new request
+                    nxt = self.queue.pop(0)
+                    self.run_action(nxt, {"text": f"(same reply) {nxt.text or nxt.kind}"}, [])
+                    if self.mode == "executing":
+                        cmd = self.ctrl.step(self.pose, 1.0 / self.cfg["rate"])
                 else:
                     self.query()
         # publish every tick (zeros too): twist_mux drops the input after 0.5 s of silence

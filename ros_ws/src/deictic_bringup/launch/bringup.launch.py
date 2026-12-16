@@ -11,7 +11,8 @@ mode too (configs/robots/roxy.yaml, go2_teleop_node). The only
 difference between modes is who else runs:
   collect  a human drives with the joystick; the recorder writes the bag (build step 4)
   infer    navila_node publishes cmd_vel from NaVILA's decisions. Dry run unless
-           enable_motion:=true. Server URL from NAVILA_SERVER_URL.
+           enable_motion:=true. Server URL from NAVILA_SERVER_URL. policy:=streamvln (POLICY in .env)
+           drives with the trained StreamVLN adapter's server instead.
 
 Robot IP and AES key come from the environment (GO2_IP / GO2_AES_KEY in .env, passed
 in as ROBOT_IP / ROBOT_AES_KEY by docker/compose/ros.yml).
@@ -182,6 +183,7 @@ def generate_launch_description():
             "server_url": EnvironmentVariable("NAVILA_SERVER_URL", default_value="http://127.0.0.1:8000"),
             "camera_topic": LaunchConfiguration("camera_topic"),
             "enable_motion": LaunchConfiguration("enable_motion"),
+            "policy": LaunchConfiguration("policy"),
         }],
     )
 
@@ -211,6 +213,9 @@ def generate_launch_description():
         DeclareLaunchArgument("camera_topic", default_value="camera/image_raw",
                               description="infer: RGB topic NaVILA sees (Go2 front camera by default, "
                                           "orbbec/color/image_decoded for the Orbbec)"),
+        DeclareLaunchArgument("policy", default_value="navila", choices=["navila", "streamvln"],
+                              description="infer: navila (NaVILA server) or streamvln (the trained StreamVLN "
+                                          "adapter's policy server, `make demo-gpu POLICY=streamvln`)"),
         DeclareLaunchArgument("enable_motion", default_value="false",
                               description="infer: actually publish cmd_vel (false = dry run, log only)"),
         GroupAction([go2_bridge]),  # scoped: the include's arguments (joystick:=false) stay inside

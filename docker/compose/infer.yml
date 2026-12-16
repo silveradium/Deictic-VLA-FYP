@@ -6,6 +6,7 @@ services:
     command: >-
       ros2 launch deictic_bringup bringup.launch.py mode:=infer
       enable_motion:=${NAVILA_MOTION:-false}
+      policy:=${POLICY:-navila}
       stt:=${STT:-true}
       mic:=${MIC:-dji}
       voice:=${VOICE:-false}

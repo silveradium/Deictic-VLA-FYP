@@ -29,6 +29,27 @@ else ifneq ($(CAMERA),)
 $(error CAMERA must be go2 or orbbec, not '$(CAMERA)')
 endif
 
+# POLICY=navila|streamvln (.env or the command line) picks the model navila_node drives with:
+#   navila     the NaVILA server (default)
+#   streamvln  the trained StreamVLN adapter: `make demo-gpu` serves it from the training worktree's conda env,
+#              and the laptop's NAVILA_SERVER_URL points at its port (STREAMVLN_PORT, 5801)
+envget = $(shell grep -oP '^$(1)=\K\S+' .env 2>/dev/null)
+POLICY ?= $(call envget,POLICY)
+override POLICY := $(or $(POLICY),navila)
+ifneq ($(filter-out navila streamvln,$(POLICY)),)
+$(error POLICY must be navila or streamvln, not '$(POLICY)')
+endif
+export POLICY
+# Workstation only (POLICY=streamvln): the trained model, its server code and env; paths from the repo root
+STREAMVLN_ADAPTER ?= $(or $(call envget,STREAMVLN_ADAPTER),../runs/streamvln-all-lora)
+STREAMVLN_MODEL   ?= $(or $(call envget,STREAMVLN_MODEL),../models/StreamVLN_Video_qwen_1_5_r2r_rxr_envdrop_scalevln_real_world)
+STREAMVLN_CODE    ?= $(or $(call envget,STREAMVLN_CODE),../wt-streamvln-train)
+STREAMVLN_REPO    ?= $(or $(call envget,STREAMVLN_REPO),../StreamVLN)
+STREAMVLN_PY      ?= $(or $(call envget,STREAMVLN_PY),../miniforge3/envs/streamvln-train/bin/python)
+STREAMVLN_GPU     ?= $(or $(call envget,STREAMVLN_GPU),1)
+STREAMVLN_PORT    ?= $(or $(call envget,STREAMVLN_PORT),5801)
+STREAMVLN_BITS    ?= $(or $(call envget,STREAMVLN_BITS),4)
+
 .PHONY: help setup build build-ros build-navila collect infer navila-server down ros-shell \
         instruct navila-stop robot-stop trick calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-volume pi-up pi-down pi-logs pi-shell \
@@ -126,10 +147,24 @@ voice-preset: ## Switch Roxy's voice while it runs (VOICE=true): PRESET=scooby|r
 	$(STACK_COLLECT) exec bringup /entrypoint.sh ros2 param set /tts_node voice_preset $(PRESET)
 
 # --- live demo: venue laptop + remote GPU (docs/runbooks/live-demo.md) -------
-demo-gpu: ## Live demo, workstation: NaVILA server for the venue laptop, over Tailscale
+demo-gpu: ## Live demo, workstation: NaVILA server (POLICY=streamvln: the trained StreamVLN) for the venue laptop, over Tailscale
+ifeq ($(POLICY),streamvln)
+	@for f in $(STREAMVLN_ADAPTER)/adapter_config.json $(STREAMVLN_MODEL)/config.json $(STREAMVLN_REPO)/streamvln \
+	          $(STREAMVLN_CODE)/training/streamvln/policy_server_fp16.py $(STREAMVLN_PY); do \
+		test -e "$$f" || { echo "missing: $$f (set STREAMVLN_* in .env)"; exit 1; }; done
+	@ip=$$(tailscale ip -4 2>/dev/null | head -1); \
+	echo "Serving $(STREAMVLN_ADAPTER) on GPU $(STREAMVLN_GPU), port $(STREAMVLN_PORT): ready at '[server] ready'"; \
+	echo "On the laptop, in .env: POLICY=streamvln and NAVILA_SERVER_URL=http://$${ip:-TAILSCALE_IP}:$(STREAMVLN_PORT)"
+	CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$(STREAMVLN_GPU) PYTHONNOUSERSITE=1 HF_HUB_OFFLINE=1 \
+	STREAMVLN_DIR=$(abspath $(STREAMVLN_REPO)) \
+	$(STREAMVLN_PY) -u scripts/streamvln_server.py $(STREAMVLN_CODE)/training/streamvln/policy_server_fp16.py \
+		--port $(STREAMVLN_PORT) --model $(abspath $(STREAMVLN_MODEL)) --adapter $(abspath $(STREAMVLN_ADAPTER)) \
+		--bits $(STREAMVLN_BITS) --precision fp16 --attn sdpa
+else
 	@ip=$$(tailscale ip -4 2>/dev/null | head -1); port=$$(grep -oP '^NAVILA_PORT=\K[0-9]+' .env 2>/dev/null || echo 8000); \
 	echo "On the laptop, in .env: NAVILA_SERVER_URL=http://$${ip:-TAILSCALE_IP}:$$port"
 	$(STACK_NAVILA) up
+endif
 
 demo-site: mic-check ## Live demo, venue laptop: Go2 bridge, joystick, mic + voice, NaVILA via the workstation (MOTION=1 to move)
 	@# A local URL is fine through an SSH tunnel (ssh -N -L 8000:127.0.0.1:8000 <server>), as long as it answers
@@ -137,7 +172,7 @@ demo-site: mic-check ## Live demo, venue laptop: Go2 bridge, joystick, mic + voi
 	if echo "$$url" | grep -qE '^http://(127\.0\.0\.1|localhost)' && ! curl -fsS --max-time 5 "$$url/health" >/dev/null; then \
 		echo "NAVILA_SERVER_URL ($$url) points at this machine and nothing answers there:"; \
 		echo "  open the SSH tunnel to the GPU server, or set the workstation's URL (make demo-gpu prints it)"; exit 1; fi
-	@echo "Dashboard: http://localhost:$$(grep -oP '^DASHBOARD_PORT=\K[0-9]+' .env 2>/dev/null || echo 8080)"
+	@echo "Policy: $(POLICY)   Dashboard: http://localhost:$$(grep -oP '^DASHBOARD_PORT=\K[0-9]+' .env 2>/dev/null || echo 8080)"
 	@mkdir -p data/voice  # the dashboard keeps Roxy's voice here (yours, not root's)
 	NAVILA_MOTION=$(if $(MOTION),true,false) $(STACK_SITE) up
 
@@ -152,7 +187,7 @@ dashboard: ## Live dashboard on its own, next to a running stack (http://localho
 	NAVILA_MOTION=$(if $(MOTION),true,false) $(STACK_SITE) up -d dashboard
 	@echo "Dashboard: http://localhost:$$(grep -oP '^DASHBOARD_PORT=\K[0-9]+' .env 2>/dev/null || echo 8080)"
 
-navila-health: ## Check the NaVILA server answers at NAVILA_SERVER_URL (run on the laptop)
+navila-health: ## Check the policy server (NaVILA or StreamVLN) answers at NAVILA_SERVER_URL (run on the laptop)
 	@url=$$(grep -oP '^NAVILA_SERVER_URL=\K\S+' .env); \
 	curl -fsS --max-time 5 "$$url/health" && echo "  <- NaVILA server OK at $$url" \
 		|| { echo "NaVILA server not reachable at $$url (server running? Tailscale up on both, or the SSH tunnel open?)"; exit 1; }
