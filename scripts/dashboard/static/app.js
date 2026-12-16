@@ -166,6 +166,27 @@ function onStep(e, replay) {
       timelineAdd(card);
       break;
     }
+    case "ask_checked": {  // "This one?": what YOLO-World saw after the opening turn
+      $("thinking").hidden = true;
+      const div = document.createElement("div");
+      div.className = "episode";
+      div.innerHTML = `${clock(e.t)} · looked for <b>${esc(e.target)}</b>: ${esc(e.reason)} · ${e.ask ? "asks" : "walks on"}`
+        + (e.frame ? `<br><img src="data:image/jpeg;base64,${e.frame}" alt="what the detector saw" style="width:min(100%,480px);border-radius:8px;margin-top:8px">` : "");
+      timelineAdd(div);
+      break;
+    }
+    case "ask":
+      setThinking(e.text);
+      $("decision-glyph").textContent = "?";
+      break;
+    case "ask_answer": {
+      const div = document.createElement("div");
+      div.className = "episode";
+      div.innerHTML = `${clock(e.t)} · “This one?” <b>${esc(e.answer)}</b>`;
+      timelineAdd(div);
+      setThinking(e.answer === "yes" ? "Going" : "Looking again");
+      break;
+    }
     case "outcome": {
       const card = stepCards.get(e.n);
       const el = card?.querySelector("[data-outcome]");

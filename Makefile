@@ -45,15 +45,22 @@ STREAMVLN_ADAPTER ?= $(or $(call envget,STREAMVLN_ADAPTER),../runs/streamvln-all
 STREAMVLN_MODEL   ?= $(or $(call envget,STREAMVLN_MODEL),../models/StreamVLN_Video_qwen_1_5_r2r_rxr_envdrop_scalevln_real_world)
 STREAMVLN_CODE    ?= $(or $(call envget,STREAMVLN_CODE),../wt-streamvln-train)
 STREAMVLN_REPO    ?= $(or $(call envget,STREAMVLN_REPO),../StreamVLN)
+# SigLIP's config and weights on disk: the server runs offline and fails without them
+SIGLIP_DIR        ?= $(or $(call envget,SIGLIP_DIR),../models/siglip-so400m-patch14-384)
 STREAMVLN_PY      ?= $(or $(call envget,STREAMVLN_PY),../miniforge3/envs/streamvln-train/bin/python)
 STREAMVLN_GPU     ?= $(or $(call envget,STREAMVLN_GPU),1)
 STREAMVLN_PORT    ?= $(or $(call envget,STREAMVLN_PORT),5801)
 STREAMVLN_BITS    ?= $(or $(call envget,STREAMVLN_BITS),4)
+# Workstation only: YOLO-World for "This one?" (ASK=true, docs/runbooks/ask-which-one.md)
+DETECT_VENV    ?= $(or $(call envget,DETECT_VENV),../yoloworld-venv)
+DETECT_WEIGHTS ?= $(or $(call envget,DETECT_WEIGHTS),../models/yolo-world/yolov8x-worldv2.pt)
+DETECT_GPU     ?= $(or $(call envget,DETECT_GPU),1)
+DETECT_PORT    ?= $(or $(call envget,DETECT_PORT),5802)
 
 .PHONY: help setup build build-ros build-navila collect infer navila-server down ros-shell \
         instruct navila-stop robot-stop trick calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-volume pi-up pi-down pi-logs pi-shell \
-        demo-site demo-gpu dashboard navila-probe bag2ep export train-submit mic-check
+        detect-setup detect-gpu detect-health dashboard navila-probe bag2ep export train-submit mic-check
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -156,7 +163,7 @@ ifeq ($(POLICY),streamvln)
 	echo "Serving $(STREAMVLN_ADAPTER) on GPU $(STREAMVLN_GPU), port $(STREAMVLN_PORT): ready at '[server] ready'"; \
 	echo "On the laptop, in .env: POLICY=streamvln and NAVILA_SERVER_URL=http://$${ip:-TAILSCALE_IP}:$(STREAMVLN_PORT)"
 	CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$(STREAMVLN_GPU) PYTHONNOUSERSITE=1 HF_HUB_OFFLINE=1 \
-	STREAMVLN_DIR=$(abspath $(STREAMVLN_REPO)) \
+	STREAMVLN_DIR=$(abspath $(STREAMVLN_REPO)) SIGLIP_DIR=$(abspath $(SIGLIP_DIR)) \
 	$(STREAMVLN_PY) -u scripts/streamvln_server.py $(STREAMVLN_CODE)/training/streamvln/policy_server_fp16.py \
 		--port $(STREAMVLN_PORT) --model $(abspath $(STREAMVLN_MODEL)) --adapter $(abspath $(STREAMVLN_ADAPTER)) \
 		--bits $(STREAMVLN_BITS) --precision fp16 --attn sdpa
@@ -165,6 +172,26 @@ else
 	echo "On the laptop, in .env: NAVILA_SERVER_URL=http://$${ip:-TAILSCALE_IP}:$$port"
 	$(STACK_NAVILA) up
 endif
+
+detect-setup: ## Workstation, once: YOLO-World's env (borrows torch from STREAMVLN_PY's, which stays as it is) and weights
+	$(STREAMVLN_PY) -m venv --system-site-packages $(DETECT_VENV)
+	$(DETECT_VENV)/bin/python -m pip install --no-deps ultralytics==8.4.240 git+https://github.com/ultralytics/CLIP.git
+	@mkdir -p $(dir $(DETECT_WEIGHTS))
+	test -s $(DETECT_WEIGHTS) || curl -fL -o $(DETECT_WEIGHTS) \
+		https://github.com/ultralytics/assets/releases/download/v8.4.0/$(notdir $(DETECT_WEIGHTS))
+
+detect-gpu: ## Live demo, workstation: YOLO-World for "This one?" (ASK=true on the laptop), next to demo-gpu
+	@for f in $(DETECT_VENV)/bin/python $(DETECT_WEIGHTS); do \
+		test -e "$$f" || { echo "missing: $$f (make detect-setup)"; exit 1; }; done
+	@ip=$$(tailscale ip -4 2>/dev/null | head -1); \
+	echo "On the laptop, in .env: ASK=true and DETECTOR_URL=http://$${ip:-TAILSCALE_IP}:$(DETECT_PORT)"
+	CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$(DETECT_GPU) PYTHONNOUSERSITE=1 \
+	$(DETECT_VENV)/bin/python -u scripts/yoloworld_server.py --weights $(DETECT_WEIGHTS) --port $(DETECT_PORT)
+
+detect-health: ## Check the YOLO-World server answers at DETECTOR_URL (run on the laptop)
+	@url=$$(grep -oP '^DETECTOR_URL=\K\S+' .env); \
+	curl -fsS --max-time 5 "$$url/health" && echo "  <- detector OK at $$url" \
+		|| { echo "detector not reachable at '$$url' (make detect-gpu running? Tailscale, or the SSH tunnel for its port?)"; exit 1; }
 
 demo-site: mic-check ## Live demo, venue laptop: Go2 bridge, joystick, mic + voice, NaVILA via the workstation (MOTION=1 to move)
 	@# A local URL is fine through an SSH tunnel (ssh -N -L 8000:127.0.0.1:8000 <server>), as long as it answers

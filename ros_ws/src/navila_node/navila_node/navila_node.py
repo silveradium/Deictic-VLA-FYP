@@ -28,6 +28,15 @@ policy:=streamvln drives with the trained StreamVLN adapter instead (streamvln_c
 POLICY=streamvln` on the workstation): the server keeps the episode's memory, so each request carries only the
 current view (whole frame, 640x480, as in training), and every action of the reply is carried out before the next
 frame goes out. A STOP anywhere in the reply ends the episode. Same controller, stops, joystick and dashboard.
+
+ask:=true ("This one?", docs/runbooks/ask-which-one.md; either policy): after the opening turn, before the episode's
+first step forward, Roxy stands still and YOLO-World looks for the object that was named (ask.py decides, detector.py
+asks scripts/yoloworld_server.py). One: walk on. Two or more: face the likeliest, raise a paw, say "This one?" and
+listen for a spoken yes / no (stt/transcript, or typed on the dashboard), no wake phrase needed:
+  yes               walk to it
+  no                face the next one and ask again; none left: as silence
+  silence           turn back to where the episode started, "Okay, show me again.", done
+No detector, or an error: Roxy walks as without the check. navila/asking is true while it listens.
 """
 
 import base64
@@ -43,19 +52,24 @@ from geometry_msgs.msg import Twist
 from go2_interfaces.msg import WebRtcReq
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import Image
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 
 from navila_go2.common.client import FrameHistory, NaVilaClient, sample_frames
 from navila_go2.common.mid_level import (FORWARD, STOP, TURN_LEFT, TURN_RIGHT, MidLevelAction, MidLevelConfig,
-                                         MidLevelController)
+                                         MidLevelController, wrap_to_pi)
 
+from navila_node.ask import AskConfig, decide, parse_answer, parse_target, vote
+from navila_node.detector import DetectorClient
 from navila_node.streamvln_client import StreamVlnClient, describe, merge_actions, to_streamvln_view
 
 SPORT_TOPIC = "rt/api/sport/request"
 STOP_MOVE = 1003  # Unitree sport API: StopMove
+HELLO = 1016  # Unitree sport API: Hello, raises a front paw. Sent from here: trick_node would end the episode first
+LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                     durability=DurabilityPolicy.TRANSIENT_LOCAL)
 THUMB_SIZE = 192  # px, frames in navila/step
 # Exact moves, the whole instruction: "forward 1 m", "go forward 75 cm and stop", "turn left 90 degrees".
 # Numbers may come from STT as words ("forward one meter").
@@ -156,6 +170,22 @@ class NavilaNode(Node):
             ("max_actions", 60),
             ("rate", 20.0),
             ("enable_motion", False),
+            # "This one?": ask when the instruction fits two or more objects in view
+            ("ask", False),
+            ("detector_url", "http://127.0.0.1:5802"),
+            ("ask_conf", 0.35),        # a named object counts from this detector confidence
+            ("ask_place_conf", 0.45),  # the same for "go there"
+            ("ask_same_gap_deg", 25.0),   # "go there": another object of the same kind this close is a question
+            ("ask_other_gap_deg", 10.0),  # "go there": any other object this close is a question
+            ("ask_hfov_deg", 69.5),       # the Orbbec's horizontal field of view
+            ("ask_hfov_go2_deg", 100.0),  # the Go2 front camera's (approximate)
+            ("ask_pictures", 3),       # majority vote
+            ("ask_settle", 0.6),       # s of standing still before the first picture
+            ("ask_face_min_deg", 5.0),  # don't turn for less than this
+            ("ask_paw_time", 3.5),     # s the paw takes; nothing moves before it is down
+            ("ask_listen_time", 10.0),  # s, counted from the end of the paw and of Roxy's own voice
+            ("ask_phrase", "This one?"),
+            ("ask_again_phrase", "Okay, show me again."),
         ])
         self.cfg = {param.name: param.value for param in p}
         self.streamvln = self.cfg["policy"] == "streamvln"
@@ -193,11 +223,42 @@ class NavilaNode(Node):
         self.queue = []  # streamvln: the rest of the last reply's actions, carried out before the next request
         self.pending_reset = None  # streamvln: (instruction, episode id) sent with the episode's first request
 
+        self.raw = None  # the whole camera picture, for the detector (self.frame is the policy's crop)
+        self.episode_yaw = 0.0
+        self.ask_pending = None  # the first step forward, held back while checking: (action, reply, thumbnails)
+        self.ask_checked = False  # once per episode
+        self.ask_target = None
+        self.ask_verdicts, self.ask_future, self.ask_frame_t = [], None, 0.0
+        self.ask_choices = []  # [(absolute yaw, name)], the likeliest first
+        self.ask_yaw = 0.0  # what Roxy is turning to face
+        self.ask_after_turn = None
+        self.ask_t0 = self.ask_paw_end = self.ask_deadline = 0.0
+        self.ask_answer = None
+        self.muted = False
+        self.ask_cfg = AskConfig(
+            conf=self.cfg["ask_conf"], place_conf=self.cfg["ask_place_conf"], same_gap=self.cfg["ask_same_gap_deg"],
+            other_gap=self.cfg["ask_other_gap_deg"],
+            hfov_deg=self.cfg["ask_hfov_deg" if "orbbec" in self.cfg["camera_topic"] else "ask_hfov_go2_deg"])
+        self.detector = None
+        if self.cfg["ask"]:
+            self.detector = DetectorClient(self.cfg["detector_url"])
+            try:
+                self.get_logger().info(f"asks 'This one?': {self.cfg['detector_url']} {self.detector.health()}")
+            except Exception as e:  # it may come up later: every check tries again
+                self.get_logger().error(f"no detector at {self.cfg['detector_url']} ({e}): Roxy will not ask until it "
+                                        "answers (make detect-gpu on the workstation)")
+
         self.cmd_pub = self.create_publisher(Twist, self.cfg["cmd_topic"], 10)
         self.decision_pub = self.create_publisher(String, "navila/decision", 10)
         self.step_pub = self.create_publisher(String, "navila/step", 10)
         self.sent_frames = []  # thumbnails of the frames in the request in flight
         self.webrtc_pub = self.create_publisher(WebRtcReq, "webrtc_req", 10)
+        self.speak_pub = self.create_publisher(String, "voice/speak", 10)  # dialog_node mutes the mic for it
+        self.asking_pub = self.create_publisher(Bool, "navila/asking", LATCHED)
+        self.create_subscription(String, "stt/transcript", self.on_answer, 10)
+        self.create_subscription(String, "stt/typed", self.on_answer, 10)
+        self.create_subscription(Bool, "stt/mute", self.on_mute, LATCHED)
+        self.set_asking(False)
         self.create_subscription(Image, self.cfg["camera_topic"], self.on_image, qos_profile_sensor_data)
         self.create_subscription(Odometry, self.cfg["odom_topic"], self.on_odom, 10)
         self.create_subscription(String, "navila/instruction", self.on_instruction, 10)
@@ -214,7 +275,7 @@ class NavilaNode(Node):
 
     # ---------------- callbacks ----------------
     def on_image(self, msg):
-        rgb = image_to_rgb(msg)
+        rgb = self.raw = image_to_rgb(msg)
         self.frame = (to_streamvln_view(rgb, self.cut_bottom) if self.streamvln
                       else to_navila_view(rgb, self.cfg["image_mode"], cut_bottom=self.cut_bottom))
         self.frame_t = time.time()
@@ -229,6 +290,7 @@ class NavilaNode(Node):
         self.future = None  # a reply still in flight is ignored
         self.exact, self.exact_running = None, False
         self.queue = []
+        self.ask_reset()
         if not text or text.lower() == "stop":
             self.instruction, self.mode = None, "done"
             self.get_logger().info("stopped by instruction")
@@ -245,6 +307,9 @@ class NavilaNode(Node):
         self.ctrl.reset_heading(self.pose[2])
         self.n_actions = 0
         self.queue = []
+        self.ask_reset()
+        self.ask_checked = self.detector is None
+        self.episode_yaw = self.pose[2]
         self.pending_reset = (self.instruction_for_model(), time.strftime("live-%Y%m%d-%H%M%S"))
         self.get_logger().info(f"new instruction: {self.instruction!r}")
         self.emit("instruction", text=self.instruction)
@@ -315,6 +380,14 @@ class NavilaNode(Node):
 
     def run_action(self, action: MidLevelAction, out: dict, frames: list):
         """Log and show one decided action, then start it, or end the episode on a stop / the action cap."""
+        if action.kind == FORWARD and not self.ask_checked:  # the opening turn is over
+            self.ask_checked = True
+            self.ask_target = parse_target(self.instruction)
+            if self.ask_target is not None:
+                self.ask_pending = (action, out, frames)
+                self.ask_t0 = time.time()
+                self.mode = "ask_look"
+                return
         self.n_actions += 1
         self.get_logger().info(f"#{self.n_actions:02d} {out['text']!r} -> {action} ({out.get('latency_s', 0.0):.2f}s)")
         self.decision_pub.publish(String(data=out["text"]))
@@ -333,11 +406,161 @@ class NavilaNode(Node):
             self.action_t0 = time.time()
             self.mode = "executing"
 
+    # ---------------- "This one?" ----------------
+    def ask_reset(self):
+        self.ask_pending, self.ask_future, self.ask_answer, self.ask_after_turn = None, None, None, None
+        self.ask_verdicts, self.ask_choices = [], []
+        self.set_asking(False)
+
+    def set_asking(self, asking: bool):
+        self.asking = asking
+        self.asking_pub.publish(Bool(data=asking))  # wake_router keeps a "yes" / "no" to itself meanwhile
+
+    def on_mute(self, msg):
+        self.muted = msg.data
+
+    def on_answer(self, msg):
+        if not self.asking:
+            return
+        answer = parse_answer(msg.data)
+        self.get_logger().info(f"answer {msg.data!r}: {({True: 'yes', False: 'no'}).get(answer, 'unclear')}")
+        if answer is not None:
+            self.ask_answer = answer
+
+    def ask_tick(self, now):
+        """One control tick of the check; returns the velocity command. Modes: ask_look, ask_turn, ask_listen."""
+        if self.mode == "ask_look":
+            self.ask_look(now)
+        elif self.mode == "ask_turn":
+            cmd = self.ctrl.step(self.pose, 1.0 / self.cfg["rate"])
+            if self.ctrl.active:
+                return cmd
+            self.ctrl.reset_heading(self.pose[2])  # with carry_heading the next action starts from here
+            after, self.ask_after_turn = self.ask_after_turn, None
+            after()
+        elif self.mode == "ask_listen":
+            self.ask_listen(now)
+        return 0.0, 0.0, 0.0
+
+    def ask_look(self, now):
+        if self.ask_future is None:
+            # only pictures taken after Roxy stands still, each one new
+            if self.frame_t >= self.ask_t0 + self.cfg["ask_settle"] and self.frame_t > self.ask_frame_t:
+                self.ask_frame_t = self.frame_t
+                self.ask_future = self.detector.detect_async(self.raw, self.ask_target.classes())
+            return
+        if not self.ask_future.done():
+            return
+        fut, self.ask_future = self.ask_future, None
+        try:
+            out = fut.result()
+        except Exception as e:
+            self.get_logger().error(f"the check for {self.ask_target} failed: {e}; walking without it")
+            self.emit("ask_checked", target=str(self.ask_target), ask=False, reason="no detector", error=str(e)[:200])
+            self.ask_walk()
+            return
+        self.ask_verdicts.append(decide(self.ask_target, out["boxes"], out["size"], self.ask_cfg))
+        if len(self.ask_verdicts) < self.cfg["ask_pictures"]:
+            return
+        verdict = vote(self.ask_verdicts)
+        self.get_logger().info(f"check {self.ask_target}: {verdict.reason} -> {'ask' if verdict.ask else 'walk'} "
+                               f"({sum(v.ask for v in self.ask_verdicts)} of {len(self.ask_verdicts)} pictures)")
+        self.emit("ask_checked", target=str(self.ask_target), ask=verdict.ask, reason=verdict.reason,
+                  frame=self.ask_picture(verdict))
+        if not verdict.ask:
+            self.ask_walk()
+            return
+        yaw = self.pose[2]
+        self.ask_choices = [(wrap_to_pi(yaw + math.radians(b.bearing)), b.name) for b in verdict.candidates]
+        self.ask_next()
+
+    def ask_picture(self, verdict) -> str:
+        img = self.raw.copy()
+        for i, b in enumerate(verdict.candidates):
+            x0, y0, x1, y1 = map(int, b.xyxy)
+            cv2.rectangle(img, (x0, y0), (x1, y1), (255, 80, 40) if i else (60, 220, 90), 4)
+        img = cv2.resize(img, (480, int(480 * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_AREA)
+        ok, buf = cv2.imencode(".jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 75])
+        return base64.b64encode(buf.tobytes()).decode("ascii") if ok else ""
+
+    def ask_walk(self):
+        """Nothing to ask: carry out the step that was held back."""
+        (action, out, frames), self.ask_pending = self.ask_pending, None
+        self.run_action(action, out, frames)
+
+    def ask_turn_to(self, yaw, after):
+        delta = math.degrees(wrap_to_pi(yaw - self.pose[2]))
+        if abs(delta) < self.cfg["ask_face_min_deg"]:
+            after()
+            return
+        self.ctrl.reset_heading(self.pose[2])
+        self.ctrl.start(MidLevelAction(TURN_LEFT if delta > 0 else TURN_RIGHT, abs(delta), "face it"), self.pose)
+        self.ask_after_turn = after
+        self.mode = "ask_turn"
+
+    def ask_next(self):
+        yaw, name = self.ask_choices.pop(0)
+        self.get_logger().info(f"facing a {name} to ask; {len(self.ask_choices)} more")
+        self.ask_turn_to(yaw, self.ask_question)
+
+    def ask_question(self):
+        now = time.time()
+        self.ask_answer = None
+        self.ask_t0, self.ask_paw_end = now, now + self.cfg["ask_paw_time"]
+        self.ask_deadline = self.ask_paw_end + self.cfg["ask_listen_time"]
+        self.mode = "ask_listen"
+        if self.cfg["enable_motion"]:
+            self.webrtc_pub.publish(WebRtcReq(topic=SPORT_TOPIC, api_id=HELLO, parameter="", priority=1))
+        else:
+            self.get_logger().info("[dry run] raise a paw")
+        self.say(self.cfg["ask_phrase"])
+        self.set_asking(True)
+        self.emit("ask", text=self.cfg["ask_phrase"], target=str(self.ask_target))
+
+    def say(self, text):
+        self.speak_pub.publish(String(data=json.dumps({"text": text, "voice": None})))
+
+    def ask_listen(self, now):
+        if self.muted and now - self.ask_t0 < 30.0:  # Roxy's own voice is still playing: the person can't answer yet
+            self.ask_deadline = max(self.ask_deadline, now + self.cfg["ask_listen_time"])
+        if now < self.ask_paw_end:
+            return  # stand on four legs first
+        if self.ask_answer is None and now < self.ask_deadline:
+            return
+        answer, self.ask_answer = self.ask_answer, None
+        self.set_asking(False)
+        self.emit("ask_answer", answer={True: "yes", False: "no", None: "silence"}[answer])
+        self.get_logger().info(f"answer: {({True: 'yes', False: 'no'}).get(answer, 'none in time')}")
+        if answer:
+            self.ask_go()
+        elif answer is False and self.ask_choices:
+            self.ask_next()
+        else:
+            self.ask_turn_to(self.episode_yaw, self.ask_give_up)
+
+    def ask_go(self):
+        """Yes: the policy goes on from here with a new picture and its memory (a fresh episode forgets the pointing
+        and often turns away). But a StreamVLN reply that already held a STOP ended the episode on the server, which
+        then only answers STOP: walk that plan's forward steps, straight at the confirmed object, instead."""
+        (action, out, frames), self.ask_pending = self.ask_pending, None
+        if any(a.kind == STOP for a in self.queue):
+            self.queue = [a for a in self.queue if a.kind in (FORWARD, STOP)]
+            self.run_action(action, out, frames)
+            return
+        self.queue = []
+        self.query()
+
+    def ask_give_up(self):
+        self.ask_reset()
+        self.mode, self.instruction = "done", None
+        self.say(self.cfg["ask_again_phrase"])
+        self.emit("finished", n=self.n_actions, gave_up=True)
+
     def tick(self):
         now = time.time()
         stale = self.frame is None or self.pose is None or now - self.frame_t > 0.5 or now - self.pose_t > 0.5
         if stale:
-            if self.mode in ("thinking", "executing"):
+            if self.mode in ("thinking", "executing") or self.mode.startswith("ask_"):
                 self.get_logger().warn("camera/odom stale: holding still", throttle_duration_sec=2.0)
             elif self.instruction:
                 self.get_logger().warn("waiting for camera and odom before starting", throttle_duration_sec=5.0)
@@ -367,7 +590,9 @@ class NavilaNode(Node):
                 self.run_action(reply[0], reply[1], self.sent_frames)
 
         cmd = (0.0, 0.0, 0.0)
-        if self.mode == "executing":
+        if self.mode.startswith("ask_"):
+            cmd = self.ask_tick(now)
+        elif self.mode == "executing":
             cmd = self.ctrl.step(self.pose, 1.0 / self.cfg["rate"])
             while not self.streamvln and self.units_recorded < self.ctrl.units_done and self.ctrl.active:
                 self.history.add(self.frame)  # one frame per 25 cm / 15 deg, as in NaVILA's training data

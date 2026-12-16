@@ -25,6 +25,7 @@ services:
       ROBOT_AES_KEY: ${GO2_AES_KEY:-}
       CONN_TYPE: ${GO2_CONN_TYPE:-webrtc}
       NAVILA_SERVER_URL: ${NAVILA_SERVER_URL:-http://127.0.0.1:8000}
+      DETECTOR_URL: ${DETECTOR_URL:-http://127.0.0.1:5802}  # ask:=true (navila_node)
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}  # voice:=true (dialog_node)
       DISPLAY: ${DISPLAY:-}  # gesture_teleop's camera window (xhost +local: on the host)
       QT_X11_NO_MITSHM: 1

@@ -29,6 +29,13 @@ navila_node:
     # The Orbbec sees the robot's grey dome in the bottom ~quarter of every frame; with it NaVILA
     # ignored the instruction and only turned (2026-10-18, scripts/navila_probe.py). Cut it off.
     orbbec_cut_bottom: 0.28
+    # "This one?" (ASK=true, docs/runbooks/ask-which-one.md). Edits apply on the next start, without a rebuild
+    ask_conf: 0.35          # a named object ("that chair") counts from this confidence; higher asks less
+    ask_place_conf: 0.45    # the same for "go there"
+    ask_same_gap_deg: 25.0  # "go there": asks if another object of the same kind is this close to the first
+    ask_other_gap_deg: 10.0 # "go there": asks if any other object is this close
+    ask_listen_time: 10.0   # s to answer, after the paw and "This one?"
+    ask_paw_time: 3.5       # s until the paw is down again; nothing moves before
 
 # Joystick (teleop_twist_joy, started by deictic_bringup), on top of go2's twist_mux.yaml. It drives
 # only while the enable button is held. Without that, an idle joystick sends zeros on cmd_vel_joy at

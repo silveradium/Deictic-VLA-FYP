@@ -28,6 +28,7 @@ cmd:  # velocity chain: twist_mux picks the highest-priority live input
 navila:  # infer mode
   navila/instruction: {type: std_msgs/msg/String, qos: reliable, from: make instruct / wake_router (audio_stt), note: '"stop" ends the episode'}
   navila/decision:    {type: std_msgs/msg/String, qos: reliable, from: navila_node, note: NaVILA's raw text per decision}
+  navila/asking:      {type: std_msgs/msg/Bool,   qos: latched,  from: navila_node, note: 'true while Roxy waits for a yes / no to "This one?" (ask:=true); wake_router then leaves those words alone'}
 
 camera:  # Orbbec Gemini 335 on the Pi (robot/pi/deictic_pi). Raw frames never leave the Pi: only the JPEG stream crosses Wi-Fi
   orbbec/color/image_raw:            {type: sensor_msgs/msg/Image,           qos: reliable, from: Pi orbbec_camera, note: '640x480 rgb8, 15 Hz. Pi only: never subscribe over Wi-Fi'}
@@ -48,7 +49,7 @@ voice:  # spoken replies (ros_ws/src/voice on the bringup machine, speaker on th
   voice/audio:    {type: std_msgs/msg/UInt8MultiArray, qos: reliable, from: tts_node, note: 'one complete WAV file per line, ~50-250 KB'}
   voice/speaking: {type: std_msgs/msg/Bool,            qos: latched,  from: Pi speaker_node, note: true while the Pi speaker plays}
   voice/preset:   {type: std_msgs/msg/String,          qos: latched,  from: tts_node, note: 'scooby | robot; dialog_node talks in the matching style'}
-  voice/speak:    {type: std_msgs/msg/String,          qos: reliable, from: dashboard, note: '{"text", "voice": spec or null}: one line, e.g. a voice test; dialog_node mutes the mic'}
+  voice/speak:    {type: std_msgs/msg/String,          qos: reliable, from: dashboard / navila_node, note: '{"text", "voice": spec or null}: one line, e.g. a voice test or "This one?"; dialog_node mutes the mic'}
   voice/config:   {type: std_msgs/msg/String,          qos: latched,  from: dashboard, note: '{"label", "spec"}: Roxy''s voice from the Voice tab (voice_fx.py spec)'}
   voice/trick:    {type: std_msgs/msg/String,          qos: reliable, from: dialog_node / make trick, note: 'a trick name from tricks/catalog.py; trick_node sends it to webrtc_req'}
 

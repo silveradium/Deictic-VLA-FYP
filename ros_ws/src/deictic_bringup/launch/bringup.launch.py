@@ -184,6 +184,8 @@ def generate_launch_description():
             "camera_topic": LaunchConfiguration("camera_topic"),
             "enable_motion": LaunchConfiguration("enable_motion"),
             "policy": LaunchConfiguration("policy"),
+            "ask": LaunchConfiguration("ask"),
+            "detector_url": EnvironmentVariable("DETECTOR_URL", default_value="http://127.0.0.1:5802"),
         }],
     )
 
@@ -216,6 +218,9 @@ def generate_launch_description():
         DeclareLaunchArgument("policy", default_value="navila", choices=["navila", "streamvln"],
                               description="infer: navila (NaVILA server) or streamvln (the trained StreamVLN "
                                           "adapter's policy server, `make demo-gpu POLICY=streamvln`)"),
+        DeclareLaunchArgument("ask", default_value="false", choices=["false", "true"],
+                              description="infer: two or more objects fit the instruction -> raise a paw and ask "
+                                          "'This one?' (YOLO-World at DETECTOR_URL, `make detect-gpu`)"),
         DeclareLaunchArgument("enable_motion", default_value="false",
                               description="infer: actually publish cmd_vel (false = dry run, log only)"),
         GroupAction([go2_bridge]),  # scoped: the include's arguments (joystick:=false) stay inside

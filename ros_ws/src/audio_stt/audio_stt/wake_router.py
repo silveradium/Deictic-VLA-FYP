@@ -7,6 +7,7 @@
                                            the next sentence is still the request
   anything else                          -> ignored
   stt/typed (the dashboard's text box)   -> a request as is, no wake phrase ("stop" stops)
+  "yes" / "no" while Roxy asks "This one?" (navila/asking) -> navila_node's answer, never a request
 
 Requests are forwarded word for word: deictic words ("there", "that one") must reach NaVILA as
 spoken, because the model pairs them with the pointing gesture. stt/request carries the same text
@@ -23,6 +24,8 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, String
+
+from navila_node.ask import parse_answer
 
 LATCHED = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                      durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -57,9 +60,14 @@ class WakeRouter(Node):
         self.create_subscription(String, "stt/transcript", self.on_transcript, 10)
         self.create_subscription(String, "stt/typed", self.on_typed, 10)
         self.create_subscription(Bool, "stt/mute", self.on_mute, LATCHED)
+        self.asking = False
+        self.create_subscription(Bool, "navila/asking", self.on_asking, LATCHED)
         self.get_logger().info(
             f"waiting for 'Hey Roxy, ...'; requests {'go' if self.forward else 'do not go'} "
             f"to navila/instruction")
+
+    def on_asking(self, msg):
+        self.asking = msg.data
 
     def on_mute(self, msg):
         # Roxy just finished speaking (e.g. "Yes?" after a bare "Hey Roxy"): the follow-up
@@ -76,6 +84,9 @@ class WakeRouter(Node):
             self.get_logger().info(f"stop: {text!r}")
             self.instruction_pub.publish(String(data="stop"))
             return
+
+        if self.asking and parse_answer(text) is not None:
+            return  # navila_node hears it on stt/transcript
 
         match = self.wake_re.search(text)
         if match:
@@ -107,6 +118,8 @@ class WakeRouter(Node):
         if words and words[0] in self.stop_words:
             self.get_logger().info(f"stop (typed): {text!r}")
             self.instruction_pub.publish(String(data="stop"))
+        elif self.asking and parse_answer(text) is not None:
+            return
         elif words:
             self.deadline = 0.0
             self.send(text, typed=True)

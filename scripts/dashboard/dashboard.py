@@ -209,6 +209,10 @@ class Dashboard(Node):
         elif kind == "decision":
             self.server_log("info", f"#{step.get('n')} {step.get('text')!r} -> {step.get('action')}  "
                                     f"(model {step.get('latency_s')} s, round trip {step.get('roundtrip_s')} s)")
+        elif kind == "ask_checked":
+            self.server_log("error" if step.get("error") else "info",
+                            f"looked for {step.get('target')}: {step.get('reason')} -> "
+                            f"{'ask' if step.get('ask') else 'walk'} {step.get('error') or ''}".rstrip())
         elif kind == "error":
             self.server_log("error", f"request failed: {step.get('error')}")
 
