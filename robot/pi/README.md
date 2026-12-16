@@ -62,6 +62,8 @@ On the bringup machine:
   `ros2 topic hz /orbbec/color/image_raw/compressed`.
 - To give NaVILA the Orbbec, set `NAVILA_CAMERA_TOPIC=orbbec/color/image_decoded` in `.env`.
 
+To run StreamVLN from the Pi alone, without a bringup machine: [docs/runbooks/pi-streamvln.md](../../docs/runbooks/pi-streamvln.md).
+
 If the topics don't show up there, see [docs/runbooks/dds.md](../../docs/runbooks/dds.md).
 The usual causes are `BRIDGE_IP`/`PI_IP`, `ROS_DOMAIN_ID`, or the firewall rule.
 

@@ -11,6 +11,7 @@ STACK_INFER   := $(COMPOSE)/ros.yml -f docker/compose/navila.yml -f docker/compo
 STACK_NAVILA  := $(COMPOSE)/navila.yml
 STACK_SITE    := $(COMPOSE)/ros.yml -f docker/compose/infer.yml
 STACK_PI      := $(COMPOSE)/pi.yml
+STACK_NAV     := $(COMPOSE)/pi-nav.yml
 
 # The recorder container runs as you, so recorded sessions in DATA_DIR are not root's
 export HOST_UID := $(shell id -u)
@@ -38,6 +39,7 @@ endif
         instruct navila-stop robot-stop trick calibrate stt-echo say voice-preset \
         demo-gpu demo-site navila-health build-pi pi-volume pi-up pi-down pi-logs pi-shell \
         logs preview orbbec-view dashboard navila-probe rxr-replay mic-check \
+        nav-setup nav-ssh-setup nav-find-go2 nav-up nav-down nav-logs \
         bag2ep export train-submit train-setup train train-eval \
         streamvln-setup streamvln-habitat synth-setup synth-assets synth-episode synth-plan synth-run synth-pause synth-summary \
         injection-models injection-augment injection-test \
@@ -333,6 +335,35 @@ pi-volume: ## On the Pi: speaker boost in dB past the card's max, while it runs:
 
 pi-shell: ## On the Pi: shell in the running camera container (ros2 topic hz ...)
 	$(STACK_PI) exec pi /entrypoint.sh bash
+
+# --- StreamVLN on the Pi alone, no laptop (docs/runbooks/pi-streamvln.md) --------
+nav-setup: NaVila/NaVILA ## On the Pi, once: fetch the controller from the NaVILA fork, build the image
+	$(STACK_NAV) build nav
+
+NaVila/NaVILA:  # only navila_go2/common is needed on the Pi
+	git clone -q --depth 1 --filter=blob:none --sparse git@github.com:silveradium/NaVILA.git $@
+	git -C $@ sparse-checkout set --no-cone /navila_go2/__init__.py /navila_go2/common/
+
+nav-ssh-setup: ## On the Pi, once: let the Pi log in to the GPU server (GPU_SSH in .env; asks for your password there)
+	@set -a; . ./.env; set +a; test -n "$$GPU_SSH" || { echo "set GPU_SSH=user@host in .env first"; exit 1; }; \
+	ssh-copy-id -i ~/.ssh/id_ed25519.pub -p "$${GPU_SSH_PORT:-22}" $${GPU_SSH_JUMP:+-o ProxyJump=$$GPU_SSH_JUMP} "$$GPU_SSH"
+
+nav-find-go2: ## On the Pi: look for the Go2 on this Wi-Fi and print its IP
+	@python3 scripts/pi_nav/find_go2.py
+
+nav-up: ## On the Pi: camera, Go2, StreamVLN tunnel and control page (stops the data collection containers)
+	@test -z "$$(docker ps -q -f label=com.docker.compose.project=deictic -f label=com.docker.compose.service=recorder)" \
+		|| { echo "a recording session is open: quit the recorder first"; exit 1; }
+	@# the camera and the Go2 take one client each
+	@ids=$$(docker ps -q -f label=com.docker.compose.project=deictic); test -z "$$ids" || docker stop $$ids
+	$(STACK_NAV) up -d
+	@echo "Control page: http://$$(hostname -I | cut -d' ' -f1):$$(grep -oP '^NAV_WEB_PORT=\K[0-9]+' .env || echo 8080)  (starts as a dry run)"
+
+nav-down: ## On the Pi: stop the StreamVLN stack (data collection again: make pi-collect in its folder)
+	$(STACK_NAV) down
+
+nav-logs: ## On the Pi: follow the stack's logs (S=go2|nav|tunnel|camera|web for one)
+	$(STACK_NAV) logs -f --tail 50 $(S)
 
 # --- not implemented yet (build order in README) -----------------------------
 bag2ep: ## [step 5] Bag -> canonical episodes (BAG=...)

@@ -1,0 +1,75 @@
+# StreamVLN on Roxy with only the Pi and the GPU server (docs/runbooks/pi-streamvln.md). Run by `make nav-up`
+# on the Pi:
+#   camera  Orbbec colour stream, no depth (less USB power)
+#   go2     Go2 WebRTC bridge: odometry in, velocities out
+#   nav     navila_node: frames + instruction -> model server -> velocities. Starts as a dry run
+#   web     the control page, http://<pi>:8080
+#   tunnel  SSH to the GPU server: its 127.0.0.1:8000 appears on the Pi's 127.0.0.1:8000
+# ROS stays on the loopback interface (cyclonedds_local.xml). Its own project name, so it never replaces the
+# data collection containers; `make nav-up` stops those first, the camera and the Go2 take one client each.
+name: roxy-nav
+
+x-ros: &ros
+  image: deictic/pi-nav:humble
+  network_mode: host
+  restart: unless-stopped
+  stop_signal: SIGINT
+  environment: &ros-env
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+    RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+    CYCLONEDDS_URI: file:///deictic/configs/cyclonedds_local.xml
+    PYTHONUNBUFFERED: "1"
+  volumes:
+    - ./configs:/deictic/configs:ro
+    - ./scripts/pi_nav:/deictic/pi_nav:ro
+
+services:
+  camera:
+    <<: *ros
+    privileged: true  # the Orbbec driver opens the USB device directly
+    volumes:
+      - /dev:/dev     # mounted, not passed as a device: the camera re-enumerates when the driver starts it
+      - ./configs:/deictic/configs:ro
+    command: ros2 launch deictic_pi pi.launch.py enable_depth:=false speaker:=false
+
+  go2:
+    <<: *ros
+    environment:
+      <<: *ros-env
+      ROBOT_IP: ${GO2_IP:-}  # make nav-find-go2
+      ROBOT_AES_KEY: ${GO2_AES_KEY:-}
+      CONN_TYPE: webrtc
+    command: bash /deictic/pi_nav/go2.sh  # the driver, restarted whenever the link drops
+
+  nav:
+    <<: *ros
+    build:
+      context: .
+      dockerfile: docker/pi/nav.Dockerfile
+      additional_contexts:
+        navila: ${NAVILA_DIR:-./NaVila/NaVILA}
+    command: >-
+      bash -c "source /nav_ws/install/setup.bash && exec /nav_ws/install/navila_node/lib/navila_node/navila_node
+      --ros-args --params-file /deictic/configs/robots/roxy.yaml
+      --params-file /deictic/configs/robots/roxy_pi_nav.yaml
+      -p server_url:=http://127.0.0.1:${NAV_TUNNEL_PORT:-8000}"
+
+  web:
+    <<: *ros
+    command: python3 /deictic/pi_nav/web.py --port ${NAV_WEB_PORT:-8080}
+
+  tunnel:
+    image: deictic/pi-nav:humble
+    network_mode: host
+    restart: unless-stopped
+    init: true
+    entrypoint: ["bash", "/deictic/pi_nav/tunnel.sh"]
+    environment:
+      GPU_SSH: ${GPU_SSH:-}            # user@host
+      GPU_SSH_PORT: ${GPU_SSH_PORT:-22}
+      GPU_SSH_JUMP: ${GPU_SSH_JUMP:-}  # user@gateway, if the server is behind one
+      GPU_SERVER_PORT: ${GPU_SERVER_PORT:-8000}
+      NAV_TUNNEL_PORT: ${NAV_TUNNEL_PORT:-8000}
+    volumes:
+      - ./scripts/pi_nav:/deictic/pi_nav:ro
+      - ${GPU_SSH_DIR:-~/.ssh}:/ssh:ro

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roxy · StreamVLN</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f3;--card:#fff;--ink:#1c211e;--dim:#667069;--line:#d9ddd8;--ok:#1d7f4e;--warn:#a86200;--bad:#c22f2f;--go:#1f5fbf}
+@media (prefers-color-scheme:dark){:root{--bg:#141715;--card:#1d211e;--ink:#e8ece8;--dim:#97a19a;--line:#333a35;--ok:#4cc38a;--warn:#e5a13a;--bad:#e5534b;--go:#4d8ef0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+header,form{grid-column:1/-1}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+h1{font-size:18px;margin:0 auto 0 0}
+h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 8px}
+.chip{display:flex;gap:7px;align-items:center;font-size:14px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.chip.ok::before{background:var(--ok)}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text]{flex:1 1 320px;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
+button{font:inherit;font-weight:600;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;color:#fff;background:var(--go)}
+button:disabled{opacity:.45;cursor:default}
+#stop{background:var(--bad);padding:12px 34px}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+main>section{align-self:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+#cam{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:6px}
+label.motion{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+label.motion input{width:20px;height:20px;accent-color:var(--bad)}
+.note{color:var(--dim);font-size:14px;margin:4px 0 0}
+#now{font-size:20px;font-weight:600;margin:0;overflow-wrap:anywhere}
+#frames{display:flex;gap:4px;margin-top:10px}
+#frames img{width:0;flex:1 1 0;min-width:0;border-radius:3px}
+#log{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font:13px/1.5 ui-monospace,monospace}
+#log li{display:flex;gap:10px;padding:2px 0;overflow-wrap:anywhere}
+#log time{color:var(--dim);flex:none}
+.instruction{font-weight:700}.error{color:var(--bad)}.warn{color:var(--warn)}
+.col{display:grid;gap:14px;align-content:start}
+.hint{grid-column:1/-1;margin:-6px 0 0}
+#msg{grid-column:1/-1;margin:0;color:var(--bad);font-weight:600}
+#msg:empty{display:none}
+@media (max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Roxy · StreamVLN</h1>
+  <span class="chip" id="c-cam">Camera</span>
+  <span class="chip" id="c-go2">Go2</span>
+  <span class="chip" id="c-srv">StreamVLN</span>
+</header>
+<form id="form">
+  <input type="text" id="text" maxlength="500" autocomplete="off" autofocus aria-label="Instruction"
+         placeholder="Walk to the door and stop">
+  <button id="go">Go</button>
+  <button type="button" id="stop" title="Esc">STOP</button>
+</form>
+<p class="note hint">Exact moves such as <b>forward 50 cm, turn left 90</b> run as typed. Anything else goes to StreamVLN: describe what to walk to.</p>
+<p id="msg" role="alert"></p>
+<section><img id="cam" alt="Live Orbbec camera"></section>
+<div class="col">
+  <section>
+    <label class="motion"><input type="checkbox" id="motion"> Let the robot move</label>
+    <p class="note" id="motion-note"></p>
+  </section>
+  <section>
+    <h2 id="now-title">No instruction yet</h2>
+    <p id="now">–</p>
+    <p class="note" id="driver"></p>
+    <p class="note" id="now-note"></p>
+    <div id="frames"></div>
+  </section>
+  <section><h2>Log</h2><ul id="log"></ul></section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const post = (path, body = {}) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+let linkLost = false;
+
+async function act(path, body) {
+  try {
+    const r = await post(path, body);
+    $("msg").textContent = r.ok ? "" : (await r.json()).error;
+    return r.ok;
+  } catch { $("msg").textContent = "The Pi is not answering. Use the Unitree remote to stop the robot."; return false; }
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if ($("text").value.trim() && await act("/instruction", {text: $("text").value})) $("text").select();
+};
+$("stop").onclick = () => act("/stop");
+document.addEventListener("keydown", e => { if (e.key === "Escape") act("/stop"); });
+$("motion").onchange = e => act("/motion", {on: e.target.checked});
+
+function chip(id, ok, text) { $(id).classList.toggle("ok", ok); $(id).textContent = text; }
+
+function status(s) {
+  chip("c-cam", s.camera_fps > 0, s.camera_fps > 0 ? `Camera ${s.camera_fps} fps` : "No camera");
+  chip("c-go2", s.odom_hz > 0, s.odom_hz > 0 ? `Go2 ${s.odom_hz} Hz` : "Go2 not connected");
+  const m = s.server;
+  chip("c-srv", s.server_ok, s.server_ok ? `StreamVLN ${m.adapter || "base model"}` : s.nav_up ? "StreamVLN not reachable" : "Navigation node down");
+  $("motion").checked = s.motion;
+  $("motion").disabled = !s.nav_up;
+  $("motion-note").textContent = s.motion ? "Live: instructions move the robot. Closing this page stops it."
+                                          : "Dry run: decisions are shown, the robot stays still.";
+  $("go").disabled = !s.nav_up;
+  $("now-title").textContent = s.instruction || (s.mode === "idle" ? "No instruction running" : s.mode);
+  $("driver").textContent = !s.instruction ? "" : s.exact ? "Exact moves, without StreamVLN" : "StreamVLN is driving";
+  $("now-note").textContent = s.instruction && s.odom_hz === 0 ? "Waiting for the Go2's odometry"
+    : s.mode === "thinking" ? `Asking StreamVLN, step ${s.n + 1}` : s.mode === "executing" ? `${s.motion ? "Moving" : "Dry run, not moving"}, step ${s.n}` : "";
+}
+
+function line(e) {
+  const li = document.createElement("li"), t = document.createElement("time"), x = document.createElement("span");
+  t.textContent = new Date(e.t * 1000).toLocaleTimeString([], {hour12: false});
+  x.textContent = e.text; x.className = e.kind;
+  li.append(t, x);
+  $("log").prepend(li);
+  while ($("log").children.length > 200) $("log").lastChild.remove();
+}
+
+function decision(d) {
+  $("now").textContent = d.action;
+  $("frames").replaceChildren(...d.frames.map(f => Object.assign(new Image(), {src: "data:image/jpeg;base64," + f, alt: ""})));
+  if (d.frames.length) line({t: d.t, kind: "", text: `#${d.n} ${d.action}  (StreamVLN, ${d.roundtrip_s} s)`});
+}
+
+const events = new EventSource("/events");
+events.onopen = () => { $("log").replaceChildren(); if (linkLost) $("msg").textContent = ""; linkLost = false; };
+events.onerror = () => {
+  linkLost = true;
+  $("msg").textContent = "No connection to the Pi. A moving robot stops by itself within a few seconds.";
+  for (const id of ["c-cam", "c-go2", "c-srv"]) $(id).classList.remove("ok");
+};
+events.onmessage = e => {
+  const d = JSON.parse(e.data);
+  if (d.ev === "status") { status(d); post("/alive").catch(() => {}); }  // navila_node stops the robot without these
+  else if (d.ev === "log") line(d);
+  else if (d.ev === "decision") decision(d);
+};
+
+// One frame at a time: the next is asked for when this one is on screen, at most 10 a second, none while the tab
+// is hidden. A frame that takes over 5 s is given up.
+let asked = 0, timer = 0;
+function nextFrame() {
+  clearTimeout(timer);
+  if (document.hidden) return;
+  asked = Date.now();
+  $("cam").src = "/frame?" + asked;
+  timer = setTimeout(nextFrame, 5000);
+}
+const after = ms => { clearTimeout(timer); timer = setTimeout(nextFrame, ms); };
+$("cam").onload = () => after(Math.max(0, 100 - (Date.now() - asked)));
+$("cam").onerror = () => after(1000);
+document.addEventListener("visibilitychange", nextFrame);
+nextFrame();
+</script>
+</body>
+</html>

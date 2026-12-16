@@ -1,0 +1,25 @@
+# Pi-only StreamVLN stack (docker/compose/pi-nav.yml, docs/runbooks/pi-streamvln.md).
+# Loaded after roxy.yaml: only what differs from the laptop bringup. Edits apply on `make nav-up`.
+
+navila_node:
+  ros__parameters:
+    camera_topic: orbbec/color/image_raw   # camera and node share the Pi: the raw stream, no JPEG decode
+    cmd_topic: cmd_vel_out                 # straight to the Go2 driver: no joystick here, so no twist_mux
+    # StreamVLN is trained on the whole camera frame resized to a square, so keep the full 69 deg width and
+    # cut only the robot's dome (bottom 15% of the frame on 2026-12-12). For the S1-R1 pointing adapters use
+    # what they were trained with: image_mode crop, orbbec_cut_bottom 0.0, gesture_frames 4.
+    image_mode: squash
+    orbbec_cut_bottom: 0.16
+    gesture_frames: 0                      # plain instructions: no pointing frames at the front of the history
+    request_timeout: 30.0                  # s, for one decision over the tunnel
+    max_actions: 30                        # plans (up to 4 steps each) before an episode is ended
+    operator_timeout: 3.0                  # s without an open control page before a moving robot is stopped
+
+go2_driver_node:
+  ros__parameters:
+    # Odometry and state only. Decoding the Go2's video in Python is the driver's main CPU load, and the
+    # Orbbec is the camera here.
+    enable_video: false
+    decode_lidar: false
+    publish_raw_voxel: false
+    rtc_topics: [ROBOTODOM, LF_SPORT_MOD_STATE, LOW_STATE]
