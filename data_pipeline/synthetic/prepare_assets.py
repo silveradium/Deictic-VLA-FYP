@@ -38,7 +38,12 @@ app.update()
 import omni.kit.asset_converter as ac  # noqa: E402
 import omni.usd  # noqa: E402
 from PIL import Image  # noqa: E402
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade  # noqa: E402
+from pxr import Gf, Sdf, Usd, Usd
+enable_extension("omni.kit.asset_converter")
+app.update()
+import omni.kit.asset_converter as ac  # noqa: E402
+import omni.usd  # noqa: E402
+from PIL import Image  # noqGeom, UsdLux, UsdPhysics, UsdShade  # noqa: E402
 
 PH_DL = ASSETS / "downloads" / "polyhaven"
 PH_OUT = ASSETS / "props" / "ph"
