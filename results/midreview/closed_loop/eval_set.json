@@ -1,0 +1,6161 @@
+{
+ "meta": {
+  "seed": 18,
+  "built_by": "results/midreview/closed_loop/build_eval_set.py",
+  "n": 180,
+  "pools": {
+   "core": 180,
+   "long_horizon": 50,
+   "no_pointing": 30,
+   "multistep_pointing": 80,
+   "pairs_same_way_2_objects": 91
+  }
+ },
+ "episodes": [
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T0A-far-00165",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -5.350114823011875,
+    1.9339716963487155,
+    0.0
+   ],
+   "start_xy": [
+    -2.3737373254638743,
+    1.319136018501173
+   ],
+   "start_yaw": 2.516532565010996
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1A-far-00083",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -8.577565972483033,
+    1.1079958510345405,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    -3.5611209578015433,
+    1.336425836932975
+   ],
+   "start_yaw": 3.1684955313576655
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1A-far-00127",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -3.1784445995334747,
+    3.6151720843416855,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    -6.936314273092326,
+    1.1241752283196407
+   ],
+   "start_yaw": 0.2345644083345821
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2A-far-00108",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c25aaa7e-00.jsonl",
+   "person": "c25aaa7e-03f2-11ef-9606-b40ede968205",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -6.534903684129603,
+    1.5938487481440382,
+    0.48668884485960007
+   ],
+   "start_xy": [
+    -1.5225286198010988,
+    1.599832839818013
+   ],
+   "start_yaw": 2.7421626473314022
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2A-near-00071",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": true,
+   "instruction": "Come here and stop",
+   "target_point": [
+    -4.399861788563055,
+    3.2326068212177264,
+    0.48668884485960007
+   ],
+   "start_xy": [
+    -6.467662526388864,
+    1.6523196137946992
+   ],
+   "start_yaw": 0.5990320024907909
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3A-near-00008",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": true,
+   "instruction": "Come here and stop",
+   "target_point": [
+    -4.831156652372899,
+    2.2096689569691605,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -2.8800369447733662,
+    3.4730062874935235
+   ],
+   "start_yaw": -2.5106072158821147
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3A-near-00105",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": true,
+   "instruction": "Come here and stop",
+   "target_point": [
+    -3.9523735841557035,
+    1.634752111420303,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -1.6916273102957406,
+    1.4636744942781343
+   ],
+   "start_yaw": 2.917249202815166
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4A-far-00011",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6c3a2862-00.jsonl",
+   "person": "6c3a2862-07bd-11ef-8ce1-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -6.081328911002757,
+    1.1105305730345736,
+    0.6337125
+   ],
+   "start_xy": [
+    -1.7277478941350812,
+    1.59606358037423
+   ],
+   "start_yaw": 3.1072511410505745
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4A-far-00177",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -1.7948169656251098,
+    1.4372969878902757,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -6.765788738077742,
+    1.2244020142479495
+   ],
+   "start_yaw": 0.24497203450327806
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T5A-far-00024",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -6.474631633813925,
+    1.2625649667774905,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    -3.0543140446426817,
+    3.767723989401376
+   ],
+   "start_yaw": -2.298129773879161
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T5A-far-00075",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a34770f4-00.jsonl",
+   "person": "a34770f4-06fd-11ef-bbfd-f4b30194174e",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -6.628937641585053,
+    1.2248020077795156,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    -1.5174557459403144,
+    1.5434707989660812
+   ],
+   "start_yaw": 3.1410263716058986
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T6A-near-00101",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-02c80685-00.jsonl",
+   "person": "02c80685-06e3-11ef-ae8a-f4b30194174e",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": true,
+   "instruction": "Go there and stop",
+   "target_point": [
+    0.3518760000000001,
+    -2.10108,
+    1.0616836003548338
+   ],
+   "start_xy": [
+    -0.258750906462671,
+    0.9124588369855667
+   ],
+   "start_yaw": -1.4399402845212106
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T6A-near-00111",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-68334871-00.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": true,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -7.88933,
+    0.396992,
+    1.124933600354834
+   ],
+   "start_xy": [
+    -9.824141764146791,
+    -0.5205827312761868
+   ],
+   "start_yaw": 0.3291888656455496
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXA-far-00017",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "plant",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -6.767684721116694,
+    1.3314354930859056,
+    0.4764866547050357
+   ],
+   "start_xy": [
+    -1.4614103896083241,
+    1.513769015686024
+   ],
+   "start_yaw": 2.6937567458896035
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXA-far-00163",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -2.0895050032283486,
+    1.6349890859780567,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -7.2138381622196075,
+    1.325710892763036
+   ],
+   "start_yaw": 0.059089632308801876
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1B-far-00088",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin and stop",
+   "target_point": [
+    -3.1677938857081016,
+    1.4135355274779984,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    -7.546889849633393,
+    1.1658476501146895
+   ],
+   "start_yaw": 0.21064834283096956
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1B-far-00093",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin and stop",
+   "target_point": [
+    -7.123224726148352,
+    1.4711657692168734,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    -3.1150029443347527,
+    3.3348502592614495
+   ],
+   "start_yaw": -2.264403770027756
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1B-near-00034",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": true,
+   "instruction": "Come to that dustbin and stop",
+   "target_point": [
+    -5.172711955389248,
+    1.9067923419523718,
+    0.35750000750665745
+   ],
+   "start_xy": [
+    -3.7510866041160016,
+    3.64879553893423
+   ],
+   "start_yaw": -2.5283611573197815
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2B-far-00021",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -6.594127953439858,
+    1.178238338463032,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -1.6833743684326028,
+    1.2707785018817905
+   ],
+   "start_yaw": 2.6957891830431544
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2B-far-00038",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -6.59721154962976,
+    1.3588644189782366,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -3.4252044064289047,
+    3.615560408275657
+   ],
+   "start_yaw": -2.2442381990999114
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3B-far-00035",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -4.620163201596664,
+    1.4507070859408344,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -9.5921715665514,
+    0.5358626308362237
+   ],
+   "start_yaw": 0.45648493117642797
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3B-far-00056",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a34770f4-00.jsonl",
+   "person": "a34770f4-06fd-11ef-bbfd-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -3.231586122928401,
+    3.5828408004877113,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -7.37237145783709,
+    1.1910666112544754
+   ],
+   "start_yaw": 0.23755407319662966
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4B-far-00058",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -2.1859438479314277,
+    1.4111809916876248,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -7.150100517900933,
+    1.3896579183342213
+   ],
+   "start_yaw": 0.23003033286344374
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4B-far-00099",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -2.5790384400087953,
+    1.2519696074605309,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -7.170722640659985,
+    1.8278541450876888
+   ],
+   "start_yaw": 0.22258921670766307
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4B-near-00120",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-68334871-00.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": true,
+   "instruction": "Come to that fan and stop",
+   "target_point": [
+    0.9854430781115808,
+    -0.45642270555069586,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -0.28008563388959296,
+    -1.6499363272934222
+   ],
+   "start_yaw": 0.7661381213951395
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T5B-far-00132",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that broom and stop",
+   "target_point": [
+    -3.129503510226457,
+    3.3278029076024205,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    -6.961081263858295,
+    1.2291769090908353
+   ],
+   "start_yaw": 0.08445695505276099
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T6B-near-00085",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": true,
+   "instruction": "Go to that door and stop",
+   "target_point": [
+    0.3518760000000001,
+    -2.10108,
+    1.0616836003548338
+   ],
+   "start_xy": [
+    0.26325576664933553,
+    1.3932708499822286
+   ],
+   "start_yaw": -1.4528430263829126
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXB-far-00055",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that sign and stop",
+   "target_point": [
+    -3.3407984759426963,
+    1.3986031619731008,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -3.344569104124981,
+    3.3560514245682427
+   ],
+   "start_yaw": -2.0611165789968378
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXB-far-00155",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "stool",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that stool and stop",
+   "target_point": [
+    -7.094219646837035,
+    1.79914959848407,
+    0.41127231612801557
+   ],
+   "start_xy": [
+    -3.0210713799341087,
+    3.440847848740446
+   ],
+   "start_yaw": -2.3844570502903744
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXB-near-00025",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c25aaa7e-00.jsonl",
+   "person": "c25aaa7e-03f2-11ef-9606-b40ede968205",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": true,
+   "instruction": "Come to that sign and stop",
+   "target_point": [
+    -7.329899355313946,
+    -0.5228535106692886,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -9.092092716949887,
+    -0.10515138047155702
+   ],
+   "start_yaw": -0.3190921342701744
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T0C-far-00060",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -7.211677513773454,
+    1.1610844730505592,
+    0.0
+   ],
+   "start_xy": [
+    -4.19010578699248,
+    1.1738497844883753
+   ],
+   "start_yaw": 1.3252931289897927
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T0C-far-00070",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -4.2953449556408545,
+    3.3511477580990476,
+    0.0
+   ],
+   "start_xy": [
+    -3.487035588364547,
+    1.1231605246795235
+   ],
+   "start_yaw": 3.2409438086357376
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1C-far-00014",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -3.3637092200864878,
+    1.0153506284864262,
+    0.35750000750665745
+   ],
+   "start_xy": [
+    -3.9107344503809522,
+    2.7079878707902494
+   ],
+   "start_yaw": -2.429279901539583
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1C-far-00030",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6c3a2862-00.jsonl",
+   "person": "6c3a2862-07bd-11ef-8ce1-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -7.1288140078281055,
+    1.4635617299337065,
+    0.1724999969006451
+   ],
+   "start_xy": [
+    -2.3840703325211883,
+    1.336122966517029
+   ],
+   "start_yaw": 2.166126211045765
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2C-far-00053",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -2.5736466085784935,
+    1.4343580648528735,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -3.1210850535120804,
+    3.56600289740672
+   ],
+   "start_yaw": -2.207236886488961
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2C-far-00169",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -1.6909773369851475,
+    1.6764112730734042,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -3.9004943483194334,
+    3.6907238481008138
+   ],
+   "start_yaw": -1.8123438967607857
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3C-far-00010",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -4.269576257514921,
+    3.4112178373880417,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -3.4337160984681425,
+    1.2819891941320978
+   ],
+   "start_yaw": 2.9243802184549446
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3C-far-00037",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -5.983769316683649,
+    1.42593154299525,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -3.0440584748377058,
+    1.2340629637238951
+   ],
+   "start_yaw": 1.9208682271045006
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4C-far-00118",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-02c80685-00.jsonl",
+   "person": "02c80685-06e3-11ef-ae8a-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -3.4352051365433205,
+    3.561487323663594,
+    0.6337125
+   ],
+   "start_xy": [
+    -2.7654445817877225,
+    1.4135190278692695
+   ],
+   "start_yaw": -3.292657762223538
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4C-far-00142",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-68334871-00.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    2.2253811710876725,
+    1.8971133998437173,
+    0.6337125
+   ],
+   "start_xy": [
+    -0.2651017172525828,
+    0.9677619229588265
+   ],
+   "start_yaw": -1.3205170673550817
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T5C-far-00006",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -5.880115081981407,
+    1.6068079066105898,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    -8.606361523244749,
+    -0.11230816437340545
+   ],
+   "start_yaw": 2.168904322591574
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T6C-far-00029",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -8.2451,
+    -2.47784,
+    1.2
+   ],
+   "start_xy": [
+    -7.220898165631938,
+    -0.36542053725437273
+   ],
+   "start_yaw": 2.6939515470542066
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T6C-far-00043",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    2.80099,
+    -0.828473,
+    1.005123600354834
+   ],
+   "start_xy": [
+    0.22102651823836386,
+    -1.5793132282565638
+   ],
+   "start_yaw": 1.8797798621031747
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXC-far-00022",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "box",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -2.774051241324738,
+    1.359613140148756,
+    0.21484498720188888
+   ],
+   "start_xy": [
+    -4.825337900813105,
+    1.3395328652158418
+   ],
+   "start_yaw": 0.9782086809736099
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXC-far-00113",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "bucket",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -3.3992310583143595,
+    3.3967026676825465,
+    0.2749311849474907
+   ],
+   "start_xy": [
+    -2.2055826342704488,
+    1.2521958185604003
+   ],
+   "start_yaw": 3.2175617282407183
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1D-far-00162",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin and stop",
+   "target_point": [
+    -2.7833556934619343,
+    1.3482171345586,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    -3.0227748257012967,
+    3.407063536537755
+   ],
+   "start_yaw": -2.4503700452982224
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T1D-far-00176",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-68334871-00.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin and stop",
+   "target_point": [
+    -7.238845366277714,
+    1.9498289334467205,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    -8.937161765164648,
+    0.31112748163061654
+   ],
+   "start_yaw": 2.0523887972282577
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2D-far-00047",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -3.5416222164048694,
+    3.5539518007595867,
+    0.4386135301652336
+   ],
+   "start_xy": [
+    -2.4023214847141987,
+    1.1705463149269133
+   ],
+   "start_yaw": 2.9455269360286493
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2D-far-00095",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -6.74026144988968,
+    1.2562614373824958,
+    0.4386135301652336
+   ],
+   "start_xy": [
+    -9.572930270954874,
+    0.4767150958400848
+   ],
+   "start_yaw": 1.824998757329324
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T2D-far-00144",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -2.67883594056126,
+    1.3577229821990406,
+    0.4386135301652336
+   ],
+   "start_xy": [
+    0.059850789672343405,
+    -1.4243288903977258
+   ],
+   "start_yaw": 0.3245936135436852
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3D-far-00007",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -6.345746844445494,
+    1.4456401659503664,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -9.527438980779712,
+    -0.2558209143363417
+   ],
+   "start_yaw": 2.111094038276274
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T3D-far-00084",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -4.0816842597256375,
+    3.4434523850097434,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -6.808716370742657,
+    1.1396319838045543
+   ],
+   "start_yaw": -0.12646448263149238
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T4D-far-00061",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -6.977006845427643,
+    1.3922547520596156,
+    0.6337125
+   ],
+   "start_xy": [
+    -9.340307056952891,
+    0.2775136510221854
+   ],
+   "start_yaw": 2.154965019236962
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T5D-far-00080",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that broom and stop",
+   "target_point": [
+    -4.45422272059437,
+    2.803880314191942,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    -3.0698525036402806,
+    1.235068393696718
+   ],
+   "start_yaw": 3.2708346151120855
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T5D-far-00106",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that broom and stop",
+   "target_point": [
+    2.263318975365746,
+    2.135719714811639,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    -0.22023456297684496,
+    1.1030331958459876
+   ],
+   "start_yaw": -1.268781292222523
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T6D-far-00059",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6c3a2862-00.jsonl",
+   "person": "6c3a2862-07bd-11ef-8ce1-f4b30194174e",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that door and stop",
+   "target_point": [
+    -8.2451,
+    -2.47784,
+    1.2
+   ],
+   "start_xy": [
+    -6.707009392985514,
+    -0.3475136184227994
+   ],
+   "start_yaw": 3.0294191738525322
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-T6D-far-00170",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a8777216-00.jsonl",
+   "person": "a8777216-069a-11ef-ab41-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that door and stop",
+   "target_point": [
+    0.3518760000000001,
+    -2.10108,
+    1.0616836003548338
+   ],
+   "start_xy": [
+    0.244340133238532,
+    1.2220079443160092
+   ],
+   "start_yaw": 3.2950922052557665
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXD-far-00044",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c25aaa7e-00.jsonl",
+   "person": "c25aaa7e-03f2-11ef-9606-b40ede968205",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that sign and stop",
+   "target_point": [
+    -2.0935946564466805,
+    -0.4227662905398384,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -1.5637002173648686,
+    1.5174465782637672
+   ],
+   "start_yaw": -0.628896716907912
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXD-far-00096",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that sign and stop",
+   "target_point": [
+    -2.9469777665540344,
+    3.6728400858982067,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -4.565387882769353,
+    2.6814966651502683
+   ],
+   "start_yaw": -0.6601814439276387
+  },
+  {
+   "episode_id": "SYN1-test-core-mp3d@0-TXD-far-00115",
+   "group": "core",
+   "house": "unseen house",
+   "category": "core",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that vase and stop",
+   "target_point": [
+    -4.7272876289534365,
+    3.3486248652787958,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    -2.7716221991658605,
+    1.311013351178963
+   ],
+   "start_yaw": -2.992121115167214
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T0A-far-00043",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -1.2485881642021774,
+    1.5286269292600192,
+    0.0
+   ],
+   "start_xy": [
+    -7.2123446553056905,
+    1.10371810264785
+   ],
+   "start_yaw": 0.3859822355231729
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T0C-far-00007",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -5.035087568030425,
+    -0.1729174656864761,
+    0.0
+   ],
+   "start_xy": [
+    -7.140900467901614,
+    1.6789740621583433
+   ],
+   "start_yaw": -2.6232316432912786
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T0C-far-00031",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a8777216-00.jsonl",
+   "person": "a8777216-069a-11ef-ab41-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -1.3990867084025973,
+    1.6754066672811332,
+    0.0
+   ],
+   "start_xy": [
+    2.4296482173545915,
+    1.893478033218596
+   ],
+   "start_yaw": -1.955844926717049
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T1A-far-00022",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a34770f4-00.jsonl",
+   "person": "a34770f4-06fd-11ef-bbfd-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -1.4894927989574147,
+    1.6513536170831156,
+    0.35750000750665745
+   ],
+   "start_xy": [
+    -7.322042823919267,
+    1.8499159623496666
+   ],
+   "start_yaw": 0.0850591109011278
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T1B-far-00042",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin and stop",
+   "target_point": [
+    -8.883982392017794,
+    1.2797195567511708,
+    0.15128453602937147
+   ],
+   "start_xy": [
+    -2.568223081083739,
+    1.304264758502817
+   ],
+   "start_yaw": 2.9438509091679874
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T1D-far-00018",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin and stop",
+   "target_point": [
+    1.148039351043165,
+    -0.3066162501821181,
+    0.1724999969006451
+   ],
+   "start_xy": [
+    -6.28141453074076,
+    1.26203526974346
+   ],
+   "start_yaw": 0.7359109096457699
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T2A-far-00024",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a3a38303-00.jsonl",
+   "person": "a3a38303-06b5-11ef-b85f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -0.3781570268331026,
+    0.9957692993690912,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -6.754454478701937,
+    1.2726266928818042
+   ],
+   "start_yaw": 0.1387348496297505
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T2B-far-00041",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -8.930558628772417,
+    0.38520830563843894,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -3.9335247586333573,
+    3.6626128163726266
+   ],
+   "start_yaw": -2.1814773299438666
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T2D-far-00040",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    0.22762623933377799,
+    1.3354493830811072,
+    0.48668884485960007
+   ],
+   "start_xy": [
+    -3.5719897086072887,
+    3.605472316332064
+   ],
+   "start_yaw": -2.1897446961183165
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T3B-far-00029",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c25aaa7e-00.jsonl",
+   "person": "c25aaa7e-03f2-11ef-9606-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -0.285842106823792,
+    0.7484069920553899,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -7.120468475549643,
+    1.066885216262121
+   ],
+   "start_yaw": 0.22177281951814706
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T3B-far-00046",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -3.9361738180552934,
+    1.6203052071346975,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -9.364963581939422,
+    0.8601388251236739
+   ],
+   "start_yaw": 0.37952289719219273
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T3B-far-00050",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -0.02528693395569509,
+    0.6700352122009704,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -7.059494273200344,
+    1.5505505904090937
+   ],
+   "start_yaw": 0.1938920334666502
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T4B-far-00013",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -3.084421174204333,
+    1.3808946447004617,
+    0.6337125
+   ],
+   "start_xy": [
+    -8.900490485324447,
+    1.13647030512475
+   ],
+   "start_yaw": 0.36406576935474066
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T4C-far-00011",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -8.765045063810602,
+    1.1556238058362789,
+    0.6337125
+   ],
+   "start_xy": [
+    0.49852466228086945,
+    -1.3143126953729043
+   ],
+   "start_yaw": 1.4068251614399538
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T4D-far-00008",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a34770f4-00.jsonl",
+   "person": "a34770f4-06fd-11ef-bbfd-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -4.561719946561849,
+    2.7931242802269716,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -10.261890137617815,
+    2.857080386666937
+   ],
+   "start_yaw": -1.2032821070100927
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T5C-far-00030",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -3.1796797155709196,
+    3.6109488739324407,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    -6.691594261817979,
+    1.706495906218061
+   ],
+   "start_yaw": 1.3191744781327044
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-T6D-far-00010",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that door and stop",
+   "target_point": [
+    -4.01703,
+    0.4912500000000001,
+    1.0757136003548342
+   ],
+   "start_xy": [
+    -6.259153928462026,
+    1.8073617127423462
+   ],
+   "start_yaw": 0.71963514914644
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-TXA-far-00009",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6c3a2862-00.jsonl",
+   "person": "6c3a2862-07bd-11ef-8ce1-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "box",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -4.257121715040995,
+    2.555523011060358,
+    0.21484498720188888
+   ],
+   "start_xy": [
+    -9.681354434351714,
+    0.5988654328297577
+   ],
+   "start_yaw": 0.2214585899203088
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-TXB-far-00001",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that vase and stop",
+   "target_point": [
+    -9.56361906050595,
+    0.9329922749328449,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    -2.4050609999945407,
+    1.2960580721789143
+   ],
+   "start_yaw": 2.850317908141871
+  },
+  {
+   "episode_id": "SYN1-test-long_horizon-mp3d@0-TXB-far-00033",
+   "group": "long_horizon",
+   "house": "unseen house",
+   "category": "long_horizon",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "plant",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that plant and stop",
+   "target_point": [
+    -9.375083214803382,
+    0.40348679952336414,
+    0.777021468871946
+   ],
+   "start_xy": [
+    -4.073736298958384,
+    1.9914522073808338
+   ],
+   "start_yaw": -3.0636548083072666
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T1B-far-00001",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "idle",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the dustbin and stop",
+   "target_point": [
+    -0.8482919692305266,
+    1.1232690245192993,
+    0.1724999969006451
+   ],
+   "start_xy": [
+    -6.544144339197236,
+    1.366946891971888
+   ],
+   "start_yaw": 0.2822474638683985
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T2B-far-00002",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "idle",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the chair and stop",
+   "target_point": [
+    -7.274761213196629,
+    1.247748342510016,
+    0.4782410677871667
+   ],
+   "start_xy": [
+    -2.5207367325340067,
+    1.305974761450288
+   ],
+   "start_yaw": 3.068593329394756
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T2B-far-00010",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-02c80685-00.jsonl",
+   "person": "02c80685-06e3-11ef-ae8a-f4b30194174e",
+   "gesture": "idle",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the chair and stop",
+   "target_point": [
+    -9.637795747131962,
+    0.8722820977902929,
+    0.4782410677871667
+   ],
+   "start_xy": [
+    -3.62352695170438,
+    1.4344259483959
+   ],
+   "start_yaw": 3.132281597517041
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T2B-far-00021",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "idle",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the chair and stop",
+   "target_point": [
+    -7.27118749292376,
+    1.7643366735524162,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -1.3960501890059556,
+    1.5009826175093735
+   ],
+   "start_yaw": -2.8715944623758913
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T3B-far-00014",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "wave",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the shoes and stop",
+   "target_point": [
+    -3.8763672232690154,
+    2.552098799873371,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -8.311234855969131,
+    1.1540749802537937
+   ],
+   "start_yaw": 0.2567099781234513
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T3B-far-00022",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a3a38303-00.jsonl",
+   "person": "a3a38303-06b5-11ef-b85f-b04f13dd02fd",
+   "gesture": "idle",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the shoes and stop",
+   "target_point": [
+    -7.224277565382178,
+    1.7749941840311252,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -1.869604386658732,
+    1.4293578237780256
+   ],
+   "start_yaw": 2.8862980139598524
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T3B-far-00026",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "idle",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the shoes and stop",
+   "target_point": [
+    -4.449435933256192,
+    1.241823773585734,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -6.917399336204774,
+    1.292952596200584
+   ],
+   "start_yaw": 0.3756962424749908
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T4B-far-00016",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "idle",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the fan and stop",
+   "target_point": [
+    -3.5143923270619526,
+    3.028184648204039,
+    0.6337125
+   ],
+   "start_xy": [
+    -8.940191587431888,
+    0.8517973410029425
+   ],
+   "start_yaw": 0.3080504312697508
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T4B-far-00019",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "idle",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the fan and stop",
+   "target_point": [
+    -8.767758989662418,
+    1.0487496905133675,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -2.862362506066305,
+    1.4748019079134822
+   ],
+   "start_yaw": 2.9126234032227734
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-T4B-far-00020",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "wave",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the fan and stop",
+   "target_point": [
+    -7.238173467040716,
+    1.6097212167363353,
+    0.6337125
+   ],
+   "start_xy": [
+    -2.4887632634846546,
+    1.3739225523523566
+   ],
+   "start_yaw": 2.8921818062937934
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-TXB-far-00005",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a8777216-00.jsonl",
+   "person": "a8777216-069a-11ef-ab41-b04f13dd02fd",
+   "gesture": "idle",
+   "condition": "TX",
+   "target_class": "stool",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the stool and stop",
+   "target_point": [
+    -7.490701594498467,
+    1.1836883992595868,
+    0.3045572435610666
+   ],
+   "start_xy": [
+    -3.086767172753156,
+    1.5532375475258693
+   ],
+   "start_yaw": 2.817144288124682
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-TXB-far-00006",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "idle",
+   "condition": "TX",
+   "target_class": "stool",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the stool and stop",
+   "target_point": [
+    -1.4546866875382218,
+    1.5475725189821146,
+    0.28945754253072664
+   ],
+   "start_xy": [
+    -7.28174115974197,
+    1.5957925027995938
+   ],
+   "start_yaw": 0.21049685442181304
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-TXB-far-00008",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "idle",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the sign and stop",
+   "target_point": [
+    -0.9696323736817088,
+    1.195263975654932,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -7.131734864452604,
+    1.572592099395845
+   ],
+   "start_yaw": 0.2036995450384995
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-TXB-far-00011",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "idle",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the sign and stop",
+   "target_point": [
+    -7.163690716739737,
+    1.8604572728359714,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -2.0047956424515365,
+    1.3064060906062962
+   ],
+   "start_yaw": 2.9223524002698857
+  },
+  {
+   "episode_id": "SYN1-test-no_pointing-mp3d@0-TXB-far-00023",
+   "group": "no_pointing",
+   "house": "unseen house",
+   "category": "no_pointing",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v1-specs/plan/test-mp3d@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "idle",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to the vase and stop",
+   "target_point": [
+    -1.5811255327993259,
+    1.3257178282275666,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    -7.27020877775569,
+    1.3162052067616072
+   ],
+   "start_yaw": 0.11300149732903343
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T0A-far-00006",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn left and go to the white vase and stop",
+   "target_point": [
+    -3.8294991862209677,
+    1.6657220895717737,
+    0.0
+   ],
+   "start_xy": [
+    -6.178344052794579,
+    1.418033763604553
+   ],
+   "start_yaw": 0.5496470829899078,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T0C-far-00016",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn right and go to the white vase and stop",
+   "target_point": [
+    -3.6391129362241617,
+    1.0685520235581576,
+    0.0
+   ],
+   "start_xy": [
+    -3.163310741819956,
+    3.246040477044679
+   ],
+   "start_yaw": -2.7750232218770328,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T0C-far-00017",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "T0",
+   "target_class": "floor",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn left and go to the green plant, then turn right and go to the brown bucket and stop",
+   "target_point": [
+    -5.896586043021024,
+    1.2542560960947358,
+    0.0
+   ],
+   "start_xy": [
+    -8.771397487979774,
+    -0.22614043859439367
+   ],
+   "start_yaw": 1.922763904727399,
+   "legs": 3
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T1A-far-00078",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-68334871-00.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn right and go to the white vase, then turn right and go to the black fan and stop",
+   "target_point": [
+    -6.567984688856563,
+    1.6115678080943594,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    -1.413242371142791,
+    1.2712509104992857
+   ],
+   "start_yaw": 3.110092976211145,
+   "legs": 3
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T1B-far-00051",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-6c3a2862-00.jsonl",
+   "person": "6c3a2862-07bd-11ef-8ce1-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin, then turn around and go to the green chair and stop",
+   "target_point": [
+    -6.1703749977940445,
+    1.9638166204471277,
+    0.35750000750665745
+   ],
+   "start_xy": [
+    -2.169591657214797,
+    1.4757495137837675
+   ],
+   "start_yaw": 2.710033398962425,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T1D-far-00001",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-68334871-00.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin, then turn around and go to the yellow sign and stop",
+   "target_point": [
+    -7.069705561702397,
+    1.7590005584244386,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    -8.968221970985395,
+    -0.27205009364247357
+   ],
+   "start_yaw": 2.1407699752854588,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T1D-far-00031",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-a34770f4-00.jsonl",
+   "person": "a34770f4-06fd-11ef-bbfd-f4b30194174e",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that dustbin, then turn around and go to the yellow broom, then turn left and go to the white vase and stop",
+   "target_point": [
+    -7.018000635198238,
+    1.4671134073869927,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    -7.217707090084044,
+    -0.390290296274034
+   ],
+   "start_yaw": 2.895711426945872,
+   "legs": 3
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T2C-far-00002",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn around and go to the white vase and stop",
+   "target_point": [
+    -5.747398556689713,
+    1.6667230051056274,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -9.173894819093013,
+    -0.4408991047854488
+   ],
+   "start_yaw": 2.075760236634304,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T2C-far-00008",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn around and go to the white vase and stop",
+   "target_point": [
+    -5.025501840871435,
+    1.5851448531534802,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -9.232704404911821,
+    0.37536615321134476
+   ],
+   "start_yaw": 1.9165558993770735,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T2C-far-00050",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn left and go to the black fan, then turn right and go to the yellow sign and stop",
+   "target_point": [
+    -2.555066148891004,
+    1.278894140519609,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -6.7477241353728905,
+    1.4080725947770545
+   ],
+   "start_yaw": 1.354647674945647,
+   "legs": 3
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T2D-far-00068",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair, then turn right and go to the red stool and stop",
+   "target_point": [
+    -6.189169195093728,
+    1.8261947974989554,
+    0.4782410677871667
+   ],
+   "start_xy": [
+    -4.071111191190488,
+    1.3870617120228594
+   ],
+   "start_yaw": 1.1222069134459425,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T3A-far-00044",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn around and go to the blue box and stop",
+   "target_point": [
+    -2.6785088143742004,
+    1.4248114618666339,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -6.619847661938002,
+    1.651286364548742
+   ],
+   "start_yaw": 0.2994747052498069,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T3A-far-00063",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn left and go to the brown basket and stop",
+   "target_point": [
+    -4.3320474979470625,
+    2.886016274777821,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -2.0848538262311314,
+    1.3588449895919117
+   ],
+   "start_yaw": -3.312502745959393,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T3C-far-00049",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn right and go to the yellow sign and stop",
+   "target_point": [
+    -3.58425778455169,
+    1.4109914721435626,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -4.637898676630596,
+    3.196386067357309
+   ],
+   "start_yaw": -2.3107845174626775,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T3D-far-00080",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-c25aaa7e-00.jsonl",
+   "person": "c25aaa7e-03f2-11ef-9606-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes, then turn left and go to the brown basket and stop",
+   "target_point": [
+    1.7131521124046256,
+    1.1588089216468442,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    3.3793184358783406,
+    -0.34670527035822785
+   ],
+   "start_yaw": -2.813170284835452,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T4B-far-00034",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan, then turn left and go to the grey dustbin and stop",
+   "target_point": [
+    -7.05417691983504,
+    1.7857229477500889,
+    0.6337125
+   ],
+   "start_xy": [
+    -2.412891674259135,
+    1.2388202630582592
+   ],
+   "start_yaw": 2.701511416479354,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T4D-far-00015",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-a8777216-00.jsonl",
+   "person": "a8777216-069a-11ef-ab41-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan, then turn left and go to the white vase and stop",
+   "target_point": [
+    -4.743941155606576,
+    3.2599941302565862,
+    0.6337125
+   ],
+   "start_xy": [
+    -4.1774274974975105,
+    1.3107897112722566
+   ],
+   "start_yaw": 3.334846299573692,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T4D-far-00060",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan, then turn left and go to the brown basket and stop",
+   "target_point": [
+    -6.420447616933435,
+    1.6514718332034621,
+    0.6337125
+   ],
+   "start_xy": [
+    -3.102317892538597,
+    3.741391537907737
+   ],
+   "start_yaw": -1.7006839641655649,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T6C-far-00007",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn left and go to the brown basket and stop",
+   "target_point": [
+    0.3518760000000001,
+    -2.10108,
+    1.0616836003548338
+   ],
+   "start_xy": [
+    0.23557870474251477,
+    1.4276554494052118
+   ],
+   "start_yaw": -2.7859658508927856,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T6D-far-00070",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that door, then turn around and go to the brown bucket and stop",
+   "target_point": [
+    -8.2451,
+    -2.47784,
+    1.2
+   ],
+   "start_xy": [
+    -9.292208816310836,
+    0.10437745233688736
+   ],
+   "start_yaw": -0.2499463775879064,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-T6D-far-00075",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T6",
+   "target_class": "door",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that door, then turn left and go to the red shoes and stop",
+   "target_point": [
+    0.3518760000000001,
+    -2.10108,
+    1.0616836003548338
+   ],
+   "start_xy": [
+    -0.2340419372121757,
+    -0.035607743629025364
+   ],
+   "start_yaw": -0.03235819820133866,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-TXC-far-00021",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "basket",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn left and go to the red stool and stop",
+   "target_point": [
+    -1.9343353037107878,
+    1.3708898758098207,
+    0.05871146684512496
+   ],
+   "start_xy": [
+    -3.2123762461407233,
+    3.717095910761972
+   ],
+   "start_yaw": -2.432911260022885,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-TXC-far-00026",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "basket",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn right and go to the brown bucket and stop",
+   "target_point": [
+    -0.4158799466544542,
+    -1.5494686361589132,
+    0.05871146684512496
+   ],
+   "start_xy": [
+    -1.749496280449118,
+    1.2167178868169348
+   ],
+   "start_yaw": -0.2688830660865968,
+   "legs": 2
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-TXC-far-00046",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-02c80685-00.jsonl",
+   "person": "02c80685-06e3-11ef-ae8a-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "plant",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn right and go to the black stool, then turn right and go to the white vase and stop",
+   "target_point": [
+    -4.093393760990161,
+    3.254320659430028,
+    0.4764866547050357
+   ],
+   "start_xy": [
+    -3.126443902025779,
+    1.2491962443371114
+   ],
+   "start_yaw": -3.265580259924709,
+   "legs": 3
+  },
+  {
+   "episode_id": "SYN2-test-multistep-mp3d@0-TXC-far-00047",
+   "group": "multistep",
+   "house": "unseen house",
+   "category": "multistep",
+   "env": "mp3d-17DRP5sb8fy@0",
+   "chunk": "data/synthetic/SYN-v2/plan/test-mp3d@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there, then turn around and go to the white fan, then turn left and go to the black stool and stop",
+   "target_point": [
+    -0.17854694216131214,
+    1.1187511048300642,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    -3.644994898878972,
+    2.874754705788727
+   ],
+   "start_yaw": -2.3509574721269018,
+   "legs": 3
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@1-TXD-far-00039",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@1-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that vase and stop",
+   "target_point": [
+    2.869063002803138,
+    8.012055380649374,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    0.3238879903181921,
+    6.187420295102142
+   ],
+   "start_yaw": -0.8372666075483437,
+   "pair_id": "pair1019-0000",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    2.869063002803138,
+    8.012055380649374,
+    0.20013414468849078
+   ],
+   "candidates": [
+    {
+     "name": "ph_ceramic_vase",
+     "category": "vase",
+     "colour": "white",
+     "point": [
+      2.6176095437059166,
+      7.485458097210759,
+      0.20013414468849078
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@1-TXD-far-00040",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@1-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that vase and stop",
+   "target_point": [
+    2.869063002803138,
+    8.012055380649374,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    0.3238879903181921,
+    6.187420295102142
+   ],
+   "start_yaw": -0.8372666075483437,
+   "pair_id": "pair1019-0000",
+   "pair_member": "clear",
+   "intended_target": [
+    2.869063002803138,
+    8.012055380649374,
+    0.20013414468849078
+   ],
+   "candidates": [
+    {
+     "name": "ph_ceramic_vase",
+     "category": "vase",
+     "colour": "white",
+     "point": [
+      0.8125463360413787,
+      6.728809388154527,
+      0.20013414468849078
+     ]
+    },
+    {
+     "name": "ph_ceramic_vase",
+     "category": "vase",
+     "colour": "white",
+     "point": [
+      0.28052976813690567,
+      7.167565767833097,
+      0.20013414468849078
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@1-TXD-far-00041",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@1-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "bucket",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that bucket and stop",
+   "target_point": [
+    0.14307385293172373,
+    6.496549903917732,
+    0.2749311849474907
+   ],
+   "start_xy": [
+    3.042409093414552,
+    7.379922378753872
+   ],
+   "start_yaw": -1.5302178255295906,
+   "pair_id": "pair1019-0001",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    0.14307385293172373,
+    6.496549903917732,
+    0.2749311849474907
+   ],
+   "candidates": [
+    {
+     "name": "ph_wooden_bucket",
+     "category": "bucket",
+     "colour": "brown",
+     "point": [
+      -0.17753573531614553,
+      7.082676870738032,
+      0.2749311849474907
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@1-TXD-far-00042",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@1-8b14c500-00.jsonl",
+   "person": "8b14c500-07c4-11ef-94b9-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "bucket",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that bucket and stop",
+   "target_point": [
+    0.14307385293172373,
+    6.496549903917732,
+    0.2749311849474907
+   ],
+   "start_xy": [
+    3.042409093414552,
+    7.379922378753872
+   ],
+   "start_yaw": -1.5302178255295906,
+   "pair_id": "pair1019-0001",
+   "pair_member": "clear",
+   "intended_target": [
+    0.14307385293172373,
+    6.496549903917732,
+    0.2749311849474907
+   ],
+   "candidates": [
+    {
+     "name": "ph_wooden_bucket",
+     "category": "bucket",
+     "colour": "brown",
+     "point": [
+      2.7256005956250524,
+      8.210477694980462,
+      0.2749311849474907
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-TXC-far-00051",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "stool",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.209521036703997,
+    2.6438385124553414,
+    0.3045572435610666
+   ],
+   "start_xy": [
+    8.449879639358848,
+    2.681214938593608
+   ],
+   "start_yaw": 2.2859127472578273,
+   "pair_id": "pair1020-0003",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    5.209521036703997,
+    2.6438385124553414,
+    0.3045572435610666
+   ],
+   "candidates": [
+    {
+     "name": "ph_painted_stool",
+     "category": "stool",
+     "colour": "green",
+     "point": [
+      4.456419939797499,
+      2.5360998430949575,
+      0.28945754253072664
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-TXC-far-00052",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "stool",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.209521036703997,
+    2.6438385124553414,
+    0.3045572435610666
+   ],
+   "start_xy": [
+    8.449879639358848,
+    2.681214938593608
+   ],
+   "start_yaw": 2.2859127472578273,
+   "pair_id": "pair1020-0003",
+   "pair_member": "clear",
+   "intended_target": [
+    5.209521036703997,
+    2.6438385124553414,
+    0.3045572435610666
+   ],
+   "candidates": [
+    {
+     "name": "ph_painted_stool",
+     "category": "stool",
+     "colour": "green",
+     "point": [
+      7.494961417220026,
+      1.4110753675600303,
+      0.28945754253072664
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T5C-far-00113",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    4.875495962158382,
+    -6.401761019674465,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    4.9327358906565015,
+    -0.8374105924900745
+   ],
+   "start_yaw": 0.42685851350786075,
+   "pair_id": "pair1021-0019",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    4.875495962158382,
+    -6.401761019674465,
+    0.2832964882254601
+   ],
+   "candidates": [
+    {
+     "name": "ph_plastic_broom_blue",
+     "category": "broom",
+     "colour": "blue",
+     "point": [
+      3.4353370064589743,
+      -6.542138939961611,
+      0.2832964882254601
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T5C-far-00114",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    4.875495962158382,
+    -6.401761019674465,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    4.9327358906565015,
+    -0.8374105924900745
+   ],
+   "start_yaw": 0.42685851350786075,
+   "pair_id": "pair1021-0019",
+   "pair_member": "clear",
+   "intended_target": [
+    4.875495962158382,
+    -6.401761019674465,
+    0.2832964882254601
+   ],
+   "candidates": [
+    {
+     "name": "ph_plastic_broom_blue",
+     "category": "broom",
+     "colour": "blue",
+     "point": [
+      -0.16999079475742285,
+      -0.5376669153651332,
+      0.2832964882254601
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T3C-far-00115",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-c25aaa7e-00.jsonl",
+   "person": "c25aaa7e-03f2-11ef-9606-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    8.721953807997654,
+    -1.9379321726979806,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    5.228579824855826,
+    -4.551026499812906
+   ],
+   "start_yaw": 1.8492526097596367,
+   "pair_id": "pair1021-0020",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    8.721953807997654,
+    -1.9379321726979806,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots",
+     "category": "shoes",
+     "colour": "green",
+     "point": [
+      7.87221003152883,
+      -1.2096940635841722,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T3C-far-00116",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-c25aaa7e-00.jsonl",
+   "person": "c25aaa7e-03f2-11ef-9606-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    8.721953807997654,
+    -1.9379321726979806,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    5.228579824855826,
+    -4.551026499812906
+   ],
+   "start_yaw": 1.8492526097596367,
+   "pair_id": "pair1021-0020",
+   "pair_member": "clear",
+   "intended_target": [
+    8.721953807997654,
+    -1.9379321726979806,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots_blue",
+     "category": "shoes",
+     "colour": "blue",
+     "point": [
+      6.296659067161744,
+      -5.3472387021070364,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T5C-far-00121",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-a34770f4-00.jsonl",
+   "person": "a34770f4-06fd-11ef-bbfd-f4b30194174e",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    8.457188461358369,
+    -3.2499574866036305,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    5.09405012063773,
+    -2.475644044414744
+   ],
+   "start_yaw": 1.8770088428654075,
+   "pair_id": "pair1021-0023",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    8.457188461358369,
+    -3.2499574866036305,
+    0.2832964882254601
+   ],
+   "candidates": [
+    {
+     "name": "ph_plastic_broom_green",
+     "category": "broom",
+     "colour": "green",
+     "point": [
+      8.727590696683055,
+      -4.81719927158596,
+      0.2832964882254601
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T5C-far-00122",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-a34770f4-00.jsonl",
+   "person": "a34770f4-06fd-11ef-bbfd-f4b30194174e",
+   "gesture": "point",
+   "condition": "T5",
+   "target_class": "broom",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    8.457188461358369,
+    -3.2499574866036305,
+    0.2832964882254601
+   ],
+   "start_xy": [
+    5.09405012063773,
+    -2.475644044414744
+   ],
+   "start_yaw": 1.8770088428654075,
+   "pair_id": "pair1021-0023",
+   "pair_member": "clear",
+   "intended_target": [
+    8.457188461358369,
+    -3.2499574866036305,
+    0.2832964882254601
+   ],
+   "candidates": [
+    {
+     "name": "ph_plastic_broom_green",
+     "category": "broom",
+     "colour": "green",
+     "point": [
+      5.967064222440372,
+      -5.375137712371551,
+      0.2832964882254601
+     ]
+    },
+    {
+     "name": "ph_plastic_broom_blue",
+     "category": "broom",
+     "colour": "blue",
+     "point": [
+      4.223328733155243,
+      -5.415758206971984,
+      0.2832964882254601
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T2A-far-00133",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-a8777216-00.jsonl",
+   "person": "a8777216-069a-11ef-ab41-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.738607306604556,
+    -5.234280428358561,
+    0.4782410677871667
+   ],
+   "start_xy": [
+    2.730411911918482,
+    0.31815783251572316
+   ],
+   "start_yaw": -1.5931814572361396,
+   "pair_id": "pair1021-0029",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    5.738607306604556,
+    -5.234280428358561,
+    0.4782410677871667
+   ],
+   "candidates": [
+    {
+     "name": "ph_monobloc_chair",
+     "category": "chair",
+     "colour": "white",
+     "point": [
+      5.861298394684126,
+      -6.200533830772969,
+      0.43992059864103794
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T2A-far-00134",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-a8777216-00.jsonl",
+   "person": "a8777216-069a-11ef-ab41-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.738607306604556,
+    -5.234280428358561,
+    0.4782410677871667
+   ],
+   "start_xy": [
+    2.730411911918482,
+    0.31815783251572316
+   ],
+   "start_yaw": -1.5931814572361396,
+   "pair_id": "pair1021-0029",
+   "pair_member": "clear",
+   "intended_target": [
+    5.738607306604556,
+    -5.234280428358561,
+    0.4782410677871667
+   ],
+   "candidates": [
+    {
+     "name": "ph_monobloc_chair",
+     "category": "chair",
+     "colour": "white",
+     "point": [
+      7.632697002814762,
+      -3.715054757023248,
+      0.43992059864103794
+     ]
+    },
+    {
+     "name": "ph_monobloc_chair_blue",
+     "category": "chair",
+     "colour": "blue",
+     "point": [
+      6.534006396421743,
+      -1.1872173781778286,
+      0.43992059864103794
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T3C-far-00145",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-02c80685-01.jsonl",
+   "person": "02c80685-06e3-11ef-ae8a-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.1334503956425515,
+    -7.8629178937674284,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    8.644425789845567,
+    -3.1061480535207715
+   ],
+   "start_yaw": 2.3461320961904124,
+   "pair_id": "pair1021-0035",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    5.1334503956425515,
+    -7.8629178937674284,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots_black",
+     "category": "shoes",
+     "colour": "black",
+     "point": [
+      6.018250274423009,
+      -7.138594026284008,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T3C-far-00146",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-02c80685-01.jsonl",
+   "person": "02c80685-06e3-11ef-ae8a-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.1334503956425515,
+    -7.8629178937674284,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    8.644425789845567,
+    -3.1061480535207715
+   ],
+   "start_yaw": 2.3461320961904124,
+   "pair_id": "pair1021-0035",
+   "pair_member": "clear",
+   "intended_target": [
+    5.1334503956425515,
+    -7.8629178937674284,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots",
+     "category": "shoes",
+     "colour": "green",
+     "point": [
+      9.04404712948751,
+      -7.3017865009871805,
+      0.18638457357883453
+     ]
+    },
+    {
+     "name": "ph_rubber_boots_black",
+     "category": "shoes",
+     "colour": "black",
+     "point": [
+      0.21109118238101576,
+      -5.218366032370796,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4D-far-00233",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -10.320462367413434,
+    -5.9429668501154485,
+    0.6337125
+   ],
+   "start_xy": [
+    -7.6377873957530324,
+    -6.823189879840286
+   ],
+   "start_yaw": 0.9539234638671468,
+   "pair_id": "pair1022-0012",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -10.320462367413434,
+    -5.9429668501154485,
+    0.6337125
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a02",
+     "category": "fan",
+     "colour": "white",
+     "point": [
+      -10.859980240062155,
+      -6.836225941915581,
+      0.6639657166466117
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4D-far-00234",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -10.320462367413434,
+    -5.9429668501154485,
+    0.6337125
+   ],
+   "start_xy": [
+    -7.6377873957530324,
+    -6.823189879840286
+   ],
+   "start_yaw": 0.9539234638671468,
+   "pair_id": "pair1022-0012",
+   "pair_member": "clear",
+   "intended_target": [
+    -10.320462367413434,
+    -5.9429668501154485,
+    0.6337125
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a02",
+     "category": "fan",
+     "colour": "white",
+     "point": [
+      -10.443725452852732,
+      -1.8251169937573777,
+      0.6639657166466117
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4D-far-00237",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -4.092283309280507,
+    -1.789716013316002,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -6.441711173169609,
+    -4.77748987604346
+   ],
+   "start_yaw": 2.271903815995302,
+   "pair_id": "pair1022-0014",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -4.092283309280507,
+    -1.789716013316002,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -3.2620089303401665,
+      -1.099680982355393,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4D-far-00238",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -4.092283309280507,
+    -1.789716013316002,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -6.441711173169609,
+    -4.77748987604346
+   ],
+   "start_yaw": 2.271903815995302,
+   "pair_id": "pair1022-0014",
+   "pair_member": "clear",
+   "intended_target": [
+    -4.092283309280507,
+    -1.789716013316002,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -5.435441433759715,
+      0.4217523168935875,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T1C-far-00241",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -7.521876797646491,
+    -6.500189812554832,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    -7.421069657367778,
+    -8.748976269233111
+   ],
+   "start_yaw": 2.7958030480124783,
+   "pair_id": "pair1022-0016",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -7.521876797646491,
+    -6.500189812554832,
+    0.5326153897494077
+   ],
+   "candidates": [
+    {
+     "name": "nv_office_trashcan_01",
+     "category": "dustbin",
+     "colour": "black",
+     "point": [
+      -7.300330463701332,
+      -5.811598509819897,
+      0.15128453602937147
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T1C-far-00242",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -7.521876797646491,
+    -6.500189812554832,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    -7.421069657367778,
+    -8.748976269233111
+   ],
+   "start_yaw": 2.7958030480124783,
+   "pair_id": "pair1022-0016",
+   "pair_member": "clear",
+   "intended_target": [
+    -7.521876797646491,
+    -6.500189812554832,
+    0.5326153897494077
+   ],
+   "candidates": [
+    {
+     "name": "nv_office_trashcan_02",
+     "category": "dustbin",
+     "colour": "grey",
+     "point": [
+      -7.0478727758657715,
+      -7.80891189447316,
+      0.1724999969006451
+     ]
+    },
+    {
+     "name": "ph_metal_trash_can_green",
+     "category": "dustbin",
+     "colour": "green",
+     "point": [
+      -10.241540668601207,
+      -5.881646116881966,
+      0.45307996615520096
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4D-far-00243",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -7.412678221484924,
+    -3.7754749857090832,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -7.943866065428352,
+    -6.909707788059362
+   ],
+   "start_yaw": -2.8952929382094266,
+   "pair_id": "pair1022-0017",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -7.412678221484924,
+    -3.7754749857090832,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -6.597457011704255,
+      -4.094036343464774,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4D-far-00244",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-1344c2cb-00.jsonl",
+   "person": "1344c2cb-06f9-11ef-8960-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    -7.412678221484924,
+    -3.7754749857090832,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -7.943866065428352,
+    -6.909707788059362
+   ],
+   "start_yaw": -2.8952929382094266,
+   "pair_id": "pair1022-0017",
+   "pair_member": "clear",
+   "intended_target": [
+    -7.412678221484924,
+    -3.7754749857090832,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -10.87601975838498,
+      -1.3013343898204761,
+      0.6337125
+     ]
+    },
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -9.57242962279367,
+      -1.8298458424743682,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4A-far-00251",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -7.460077178542688,
+    -2.502985102286749,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -7.2899405817780485,
+    -8.689200394751115
+   ],
+   "start_yaw": 1.8013289093688405,
+   "pair_id": "pair1022-0021",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -7.460077178542688,
+    -2.502985102286749,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -6.69258518554658,
+      -1.8946518863607595,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T4A-far-00252",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-6421103e-00.jsonl",
+   "person": "6421103e-06b2-11ef-b156-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "A",
+   "in_view": true,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    -7.460077178542688,
+    -2.502985102286749,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -7.2899405817780485,
+    -8.689200394751115
+   ],
+   "start_yaw": 1.8013289093688405,
+   "pair_id": "pair1022-0021",
+   "pair_member": "clear",
+   "intended_target": [
+    -7.460077178542688,
+    -2.502985102286749,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -9.879361711501613,
+      -1.8381455096045771,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T2D-far-00271",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -1.437711949317128,
+    -1.5295874776691298,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -3.6130294460096324,
+    -5.252608818964209
+   ],
+   "start_yaw": 0.04488945451650057,
+   "pair_id": "pair1023-0005",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -1.437711949317128,
+    -1.5295874776691298,
+    0.43992059864103794
+   ],
+   "candidates": [
+    {
+     "name": "ph_school_chair",
+     "category": "chair",
+     "colour": "blue",
+     "point": [
+      -1.2910347793961305,
+      -0.49705534192264267,
+      0.503017769951839
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T2D-far-00272",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -1.437711949317128,
+    -1.5295874776691298,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -3.6130294460096324,
+    -5.252608818964209
+   ],
+   "start_yaw": 0.04488945451650057,
+   "pair_id": "pair1023-0005",
+   "pair_member": "clear",
+   "intended_target": [
+    -1.437711949317128,
+    -1.5295874776691298,
+    0.43992059864103794
+   ],
+   "candidates": [
+    {
+     "name": "ph_monobloc_chair_blue",
+     "category": "chair",
+     "colour": "blue",
+     "point": [
+      0.8779109612658846,
+      -1.084415718138997,
+      0.43992059864103794
+     ]
+    },
+    {
+     "name": "ph_monobloc_chair",
+     "category": "chair",
+     "colour": "white",
+     "point": [
+      1.6570053338940742,
+      -1.802658029999825,
+      0.43992059864103794
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T1C-far-00277",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    0.5979470648409397,
+    -5.205728417809966,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    -3.828043943502984,
+    -7.6787814530105925
+   ],
+   "start_yaw": 1.9965219798155498,
+   "pair_id": "pair1023-0008",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    0.5979470648409397,
+    -5.205728417809966,
+    0.45307996615520096
+   ],
+   "candidates": [
+    {
+     "name": "nv_office_trashcan_01",
+     "category": "dustbin",
+     "colour": "black",
+     "point": [
+      -0.30941203377610993,
+      -5.493479780343526,
+      0.15128453602937147
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T1C-far-00278",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-d63572fc-00.jsonl",
+   "person": "d63572fc-0690-11ef-ad97-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    0.5979470648409397,
+    -5.205728417809966,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    -3.828043943502984,
+    -7.6787814530105925
+   ],
+   "start_yaw": 1.9965219798155498,
+   "pair_id": "pair1023-0008",
+   "pair_member": "clear",
+   "intended_target": [
+    0.5979470648409397,
+    -5.205728417809966,
+    0.45307996615520096
+   ],
+   "candidates": [
+    {
+     "name": "nv_hospital_trashcan",
+     "category": "dustbin",
+     "colour": "grey",
+     "point": [
+      -0.6006402401361024,
+      -0.2208946688397786,
+      0.35750000750665745
+     ]
+    },
+    {
+     "name": "nv_office_trashcan_01",
+     "category": "dustbin",
+     "colour": "black",
+     "point": [
+      -1.7337690345677803,
+      -1.2999634857478308,
+      0.15128453602937147
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T3D-far-00287",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -4.7336384983155035,
+    -5.389464680247617,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -0.9381698853844248,
+    -7.779700759074785
+   ],
+   "start_yaw": 1.0385516249139968,
+   "pair_id": "pair1023-0013",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -4.7336384983155035,
+    -5.389464680247617,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots_black",
+     "category": "shoes",
+     "colour": "black",
+     "point": [
+      -3.6342781807186544,
+      -6.004842880507657,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T3D-far-00288",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-3ca0be41-00.jsonl",
+   "person": "3ca0be41-0420-11ef-933e-b40ede968205",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    -4.7336384983155035,
+    -5.389464680247617,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    -0.9381698853844248,
+    -7.779700759074785
+   ],
+   "start_yaw": 1.0385516249139968,
+   "pair_id": "pair1023-0013",
+   "pair_member": "clear",
+   "intended_target": [
+    -4.7336384983155035,
+    -5.389464680247617,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots_red",
+     "category": "shoes",
+     "colour": "red",
+     "point": [
+      -1.3396349749228569,
+      -1.5420506700267294,
+      0.18638457357883453
+     ]
+    },
+    {
+     "name": "ph_rubber_boots_black",
+     "category": "shoes",
+     "colour": "black",
+     "point": [
+      -3.888695095890127,
+      -0.7427587022596347,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T4C-far-00289",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    0.4791462075568989,
+    -7.080412319988421,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -1.606205234588864,
+    -1.8146334336239696
+   ],
+   "start_yaw": 0.1435207269697969,
+   "pair_id": "pair1023-0014",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    0.4791462075568989,
+    -7.080412319988421,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -0.6347373245785599,
+      -7.418794533749729,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T4C-far-00290",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-70adb872-00.jsonl",
+   "person": "70adb872-0410-11ef-92d5-b40ede968205",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    0.4791462075568989,
+    -7.080412319988421,
+    0.6639657166466117
+   ],
+   "start_xy": [
+    -1.606205234588864,
+    -1.8146334336239696
+   ],
+   "start_yaw": 0.1435207269697969,
+   "pair_id": "pair1023-0014",
+   "pair_member": "clear",
+   "intended_target": [
+    0.4791462075568989,
+    -7.080412319988421,
+    0.6639657166466117
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a01",
+     "category": "fan",
+     "colour": "black",
+     "point": [
+      -3.717900665256229,
+      -6.318460318025015,
+      0.6337125
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T2C-far-00291",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "C",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -1.578284380338275,
+    -1.6925185784724692,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -1.8947032836219881,
+    -5.486633859326392
+   ],
+   "start_yaw": 0.09544965107684814,
+   "pair_id": "pair1023-0015",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -1.578284380338275,
+    -1.6925185784724692,
+    0.43992059864103794
+   ],
+   "candidates": [
+    {
+     "name": "ph_monobloc_chair_green",
+     "category": "chair",
+     "colour": "green",
+     "point": [
+      -1.5062435153875058,
+      -0.4558992058294695,
+      0.43992059864103794
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-T2C-far-00292",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "C",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -1.578284380338275,
+    -1.6925185784724692,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -1.8947032836219881,
+    -5.486633859326392
+   ],
+   "start_yaw": 0.09544965107684814,
+   "pair_id": "pair1023-0015",
+   "pair_member": "clear",
+   "intended_target": [
+    -1.578284380338275,
+    -1.6925185784724692,
+    0.43992059864103794
+   ],
+   "candidates": [
+    {
+     "name": "ph_dining_chair",
+     "category": "chair",
+     "colour": "black",
+     "point": [
+      -3.629224524442505,
+      -4.9899146663139,
+      0.48668884485960007
+     ]
+    },
+    {
+     "name": "ph_monobloc_chair",
+     "category": "chair",
+     "colour": "white",
+     "point": [
+      0.8887642805697972,
+      0.1964610249624874,
+      0.43992059864103794
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-TXA-far-00293",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "A",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that vase and stop",
+   "target_point": [
+    -3.991737163783642,
+    -5.1075861590146525,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    0.7546427895565568,
+    -5.564869098828102
+   ],
+   "start_yaw": 2.642617271164217,
+   "pair_id": "pair1023-0016",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -3.991737163783642,
+    -5.1075861590146525,
+    0.20013414468849078
+   ],
+   "candidates": [
+    {
+     "name": "ph_ceramic_vase",
+     "category": "vase",
+     "colour": "white",
+     "point": [
+      -4.1852913939129746,
+      -5.565102382122376,
+      0.20013414468849078
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@1-TXA-far-00294",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@1-3809dbd8-00.jsonl",
+   "person": "3809dbd8-06f1-11ef-b76b-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "vase",
+   "block": "A",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that vase and stop",
+   "target_point": [
+    -3.991737163783642,
+    -5.1075861590146525,
+    0.20013414468849078
+   ],
+   "start_xy": [
+    0.7546427895565568,
+    -5.564869098828102
+   ],
+   "start_yaw": 2.642617271164217,
+   "pair_id": "pair1023-0016",
+   "pair_member": "clear",
+   "intended_target": [
+    -3.991737163783642,
+    -5.1075861590146525,
+    0.20013414468849078
+   ],
+   "candidates": [
+    {
+     "name": "ph_ceramic_vase",
+     "category": "vase",
+     "colour": "white",
+     "point": [
+      -3.5534328495270966,
+      -6.973556521678612,
+      0.20013414468849078
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T1C-far-00021",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    3.645894612159738,
+    1.5386918576285422,
+    0.1724999969006451
+   ],
+   "start_xy": [
+    2.5389345463992052,
+    -0.6255929011526685
+   ],
+   "start_yaw": 1.9157270971517322,
+   "pair_id": "pair5000-0004",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    3.645894612159738,
+    1.5386918576285422,
+    0.1724999969006451
+   ],
+   "candidates": [
+    {
+     "name": "nv_office_trashcan_01",
+     "category": "dustbin",
+     "colour": "black",
+     "point": [
+      4.197368165714077,
+      1.6885408478915926,
+      0.15128453602937147
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T1C-far-00022",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-f50e69fb-00.jsonl",
+   "person": "f50e69fb-067b-11ef-871f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    3.645894612159738,
+    1.5386918576285422,
+    0.1724999969006451
+   ],
+   "start_xy": [
+    2.5389345463992052,
+    -0.6255929011526685
+   ],
+   "start_yaw": 1.9157270971517322,
+   "pair_id": "pair5000-0004",
+   "pair_member": "clear",
+   "intended_target": [
+    3.645894612159738,
+    1.5386918576285422,
+    0.1724999969006451
+   ],
+   "candidates": [
+    {
+     "name": "nv_domed_bin_blue",
+     "category": "dustbin",
+     "colour": "blue",
+     "point": [
+      1.9032601951311177,
+      0.48490507197600863,
+      0.5326153897494077
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-TXD-far-00025",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "box",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that box and stop",
+   "target_point": [
+    4.838848750450512,
+    1.4978396806515981,
+    0.21484498720188888
+   ],
+   "start_xy": [
+    7.392952745114339,
+    4.411891729575895
+   ],
+   "start_yaw": -0.5722242227436503,
+   "pair_id": "pair5000-0006",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    4.838848750450512,
+    1.4978396806515981,
+    0.21484498720188888
+   ],
+   "candidates": [
+    {
+     "name": "ph_plastic_crate",
+     "category": "box",
+     "colour": "blue",
+     "point": [
+      3.8883130673738577,
+      1.8876389290134852,
+      0.12704458087682724
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-TXD-far-00026",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-83673a2c-00.jsonl",
+   "person": "83673a2c-069c-11ef-b339-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "box",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that box and stop",
+   "target_point": [
+    4.838848750450512,
+    1.4978396806515981,
+    0.21484498720188888
+   ],
+   "start_xy": [
+    7.392952745114339,
+    4.411891729575895
+   ],
+   "start_yaw": -0.5722242227436503,
+   "pair_id": "pair5000-0006",
+   "pair_member": "clear",
+   "intended_target": [
+    4.838848750450512,
+    1.4978396806515981,
+    0.21484498720188888
+   ],
+   "candidates": [
+    {
+     "name": "ph_plastic_crate",
+     "category": "box",
+     "colour": "blue",
+     "point": [
+      5.093058899435752,
+      5.579021039011894,
+      0.12704458087682724
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T1C-far-00033",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-a3a38303-00.jsonl",
+   "person": "a3a38303-06b5-11ef-b85f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.320478543765981,
+    1.668526019254565,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    1.7547882510263115,
+    4.932522199741199
+   ],
+   "start_yaw": -1.7216173603944998,
+   "pair_id": "pair5000-0010",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    5.320478543765981,
+    1.668526019254565,
+    0.45307996615520096
+   ],
+   "candidates": [
+    {
+     "name": "nv_hospital_trashcan",
+     "category": "dustbin",
+     "colour": "grey",
+     "point": [
+      4.54922588851271,
+      1.4241493099356308,
+      0.35750000750665745
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T1C-far-00034",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-a3a38303-00.jsonl",
+   "person": "a3a38303-06b5-11ef-b85f-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    5.320478543765981,
+    1.668526019254565,
+    0.45307996615520096
+   ],
+   "start_xy": [
+    1.7547882510263115,
+    4.932522199741199
+   ],
+   "start_yaw": -1.7216173603944998,
+   "pair_id": "pair5000-0010",
+   "pair_member": "clear",
+   "intended_target": [
+    5.320478543765981,
+    1.668526019254565,
+    0.45307996615520096
+   ],
+   "candidates": [
+    {
+     "name": "nv_office_trashcan_01",
+     "category": "dustbin",
+     "colour": "black",
+     "point": [
+      4.008893842982024,
+      5.03158540745342,
+      0.15128453602937147
+     ]
+    },
+    {
+     "name": "nv_domed_bin_blue",
+     "category": "dustbin",
+     "colour": "blue",
+     "point": [
+      3.4677086176268777,
+      5.559661699656317,
+      0.5326153897494077
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T4D-far-00035",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    0.6625803415175023,
+    7.420266544915172,
+    0.6337125
+   ],
+   "start_xy": [
+    3.2548974150675596,
+    7.544868782994764
+   ],
+   "start_yaw": -1.9287949255413,
+   "pair_id": "pair5000-0011",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    0.6625803415175023,
+    7.420266544915172,
+    0.6337125
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a02",
+     "category": "fan",
+     "colour": "white",
+     "point": [
+      0.7243855679022972,
+      8.355629257535252,
+      0.6639657166466117
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T4D-far-00036",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-a03a408f-00.jsonl",
+   "person": "a03a408f-06dd-11ef-8e87-f4b30194174e",
+   "gesture": "point",
+   "condition": "T4",
+   "target_class": "fan",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that fan and stop",
+   "target_point": [
+    0.6625803415175023,
+    7.420266544915172,
+    0.6337125
+   ],
+   "start_xy": [
+    3.2548974150675596,
+    7.544868782994764
+   ],
+   "start_yaw": -1.9287949255413,
+   "pair_id": "pair5000-0011",
+   "pair_member": "clear",
+   "intended_target": [
+    0.6625803415175023,
+    7.420266544915172,
+    0.6337125
+   ],
+   "candidates": [
+    {
+     "name": "nv_pedestal_fan_a02",
+     "category": "fan",
+     "colour": "white",
+     "point": [
+      -0.3272130600029075,
+      5.344694692903607,
+      0.6639657166466117
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T3D-far-00037",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    7.208321144584632,
+    1.9675580718051193,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    1.48733577888872,
+    3.069835610273685
+   ],
+   "start_yaw": -1.389489976188533,
+   "pair_id": "pair5000-0012",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    7.208321144584632,
+    1.9675580718051193,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots",
+     "category": "shoes",
+     "colour": "green",
+     "point": [
+      8.044167950932376,
+      2.7493612416009783,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@0-T3D-far-00038",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@0-79dc5092-00.jsonl",
+   "person": "79dc5092-066b-11ef-86db-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    7.208321144584632,
+    1.9675580718051193,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    1.48733577888872,
+    3.069835610273685
+   ],
+   "start_yaw": -1.389489976188533,
+   "pair_id": "pair5000-0012",
+   "pair_member": "clear",
+   "intended_target": [
+    7.208321144584632,
+    1.9675580718051193,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots_red",
+     "category": "shoes",
+     "colour": "red",
+     "point": [
+      3.0267064941006865,
+      6.81139210353182,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@1-TXC-far-00043",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@1-6c3a2862-00.jsonl",
+   "person": "6c3a2862-07bd-11ef-8ce1-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "stool",
+   "block": "C",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that stool and stop",
+   "target_point": [
+    8.187710650579826,
+    5.047449464695685,
+    0.3045572435610666
+   ],
+   "start_xy": [
+    5.8299968295124085,
+    3.0277813284253257
+   ],
+   "start_yaw": -1.2323600932551246,
+   "pair_id": "pair5001-0000",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    8.187710650579826,
+    5.047449464695685,
+    0.3045572435610666
+   ],
+   "candidates": [
+    {
+     "name": "ph_painted_stool",
+     "category": "stool",
+     "colour": "green",
+     "point": [
+      7.507789725742499,
+      4.375210995809239,
+      0.28945754253072664
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@1-TXC-far-00044",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@1",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@1-6c3a2862-00.jsonl",
+   "person": "6c3a2862-07bd-11ef-8ce1-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "stool",
+   "block": "C",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that stool and stop",
+   "target_point": [
+    8.187710650579826,
+    5.047449464695685,
+    0.3045572435610666
+   ],
+   "start_xy": [
+    5.8299968295124085,
+    3.0277813284253257
+   ],
+   "start_yaw": -1.2323600932551246,
+   "pair_id": "pair5001-0000",
+   "pair_member": "clear",
+   "intended_target": [
+    8.187710650579826,
+    5.047449464695685,
+    0.3045572435610666
+   ],
+   "candidates": [
+    {
+     "name": "nv_metal_stool_red",
+     "category": "stool",
+     "colour": "red",
+     "point": [
+      3.210037973498869,
+      3.0893233515282836,
+      0.41127231612801557
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-TXB-far-00063",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that sign and stop",
+   "target_point": [
+    -0.08849872301878156,
+    2.8938825514713344,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -5.70789096100205,
+    2.962580633583353
+   ],
+   "start_yaw": 0.22102821357816063,
+   "pair_id": "pair5002-0001",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -0.08849872301878156,
+    2.8938825514713344,
+    0.3147720020497218
+   ],
+   "candidates": [
+    {
+     "name": "ph_wet_floor_sign",
+     "category": "sign",
+     "colour": "yellow",
+     "point": [
+      -0.8005176245896672,
+      2.800306990835623,
+      0.3147720020497218
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-TXB-far-00064",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "TX",
+   "target_class": "sign",
+   "block": "B",
+   "in_view": true,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that sign and stop",
+   "target_point": [
+    -0.08849872301878156,
+    2.8938825514713344,
+    0.3147720020497218
+   ],
+   "start_xy": [
+    -5.70789096100205,
+    2.962580633583353
+   ],
+   "start_yaw": 0.22102821357816063,
+   "pair_id": "pair5002-0001",
+   "pair_member": "clear",
+   "intended_target": [
+    -0.08849872301878156,
+    2.8938825514713344,
+    0.3147720020497218
+   ],
+   "candidates": [
+    {
+     "name": "ph_wet_floor_sign",
+     "category": "sign",
+     "colour": "yellow",
+     "point": [
+      -1.1867035394242336,
+      1.4363910048414885,
+      0.3147720020497218
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-T1C-far-00065",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    7.362369863516109,
+    0.5199968915151004,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    7.669325954648622,
+    2.994809241786954
+   ],
+   "start_yaw": -2.9088099963038485,
+   "pair_id": "pair5002-0002",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    7.362369863516109,
+    0.5199968915151004,
+    0.5326153897494077
+   ],
+   "candidates": [
+    {
+     "name": "nv_office_trashcan",
+     "category": "dustbin",
+     "colour": "grey",
+     "point": [
+      7.350464348937347,
+      -0.18170743286983315,
+      0.35750000750665745
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-T1C-far-00066",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-c638e5d6-00.jsonl",
+   "person": "c638e5d6-0697-11ef-b025-b04f13dd02fd",
+   "gesture": "point",
+   "condition": "T1",
+   "target_class": "dustbin",
+   "block": "C",
+   "in_view": false,
+   "named": false,
+   "near": false,
+   "instruction": "Go there and stop",
+   "target_point": [
+    7.362369863516109,
+    0.5199968915151004,
+    0.5326153897494077
+   ],
+   "start_xy": [
+    7.669325954648622,
+    2.994809241786954
+   ],
+   "start_yaw": -2.9088099963038485,
+   "pair_id": "pair5002-0002",
+   "pair_member": "clear",
+   "intended_target": [
+    7.362369863516109,
+    0.5199968915151004,
+    0.5326153897494077
+   ],
+   "candidates": [
+    {
+     "name": "nv_office_trashcan",
+     "category": "dustbin",
+     "colour": "grey",
+     "point": [
+      7.12672407377142,
+      3.8149809977972797,
+      0.35750000750665745
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-T3D-far-00069",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    8.373132451815955,
+    2.5430295600956017,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    4.9488971161941615,
+    1.1449278783728902
+   ],
+   "start_yaw": 2.119911714755356,
+   "pair_id": "pair5002-0004",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    8.373132451815955,
+    2.5430295600956017,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots_red",
+     "category": "shoes",
+     "colour": "red",
+     "point": [
+      7.4703049986186425,
+      3.3155796574863547,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00337@2-T3D-far-00070",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00337-CFVBbU9Rsyb@2",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00337@2-859b675a-00.jsonl",
+   "person": "859b675a-06da-11ef-8e40-f4b30194174e",
+   "gesture": "point",
+   "condition": "T3",
+   "target_class": "shoes",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to those shoes and stop",
+   "target_point": [
+    8.373132451815955,
+    2.5430295600956017,
+    0.18638457357883453
+   ],
+   "start_xy": [
+    4.9488971161941615,
+    1.1449278783728902
+   ],
+   "start_yaw": 2.119911714755356,
+   "pair_id": "pair5002-0004",
+   "pair_member": "clear",
+   "intended_target": [
+    8.373132451815955,
+    2.5430295600956017,
+    0.18638457357883453
+   ],
+   "candidates": [
+    {
+     "name": "ph_rubber_boots_blue",
+     "category": "shoes",
+     "colour": "blue",
+     "point": [
+      4.474164212322613,
+      -1.1271038379942544,
+      0.18638457357883453
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T2D-far-00191",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-68334871-00.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    7.671081035803404,
+    -5.462267030906195,
+    0.503017769951839
+   ],
+   "start_xy": [
+    3.4281770217129632,
+    -4.25445628413541
+   ],
+   "start_yaw": -1.3014545208890254,
+   "pair_id": "pair5003-0004",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    7.671081035803404,
+    -5.462267030906195,
+    0.503017769951839
+   ],
+   "candidates": [
+    {
+     "name": "ph_monobloc_chair_green",
+     "category": "chair",
+     "colour": "green",
+     "point": [
+      8.13569648679953,
+      -4.458800650042258,
+      0.43992059864103794
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00770@0-T2D-far-00192",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00770-NBg5UqG3di3@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00770@0-68334871-01.jsonl",
+   "person": "68334871-06f4-11ef-bf88-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    7.671081035803404,
+    -5.462267030906195,
+    0.503017769951839
+   ],
+   "start_xy": [
+    3.4281770217129632,
+    -4.25445628413541
+   ],
+   "start_yaw": -1.3014545208890254,
+   "pair_id": "pair5003-0004",
+   "pair_member": "clear",
+   "intended_target": [
+    7.671081035803404,
+    -5.462267030906195,
+    0.503017769951839
+   ],
+   "candidates": [
+    {
+     "name": "ph_monobloc_chair",
+     "category": "chair",
+     "colour": "white",
+     "point": [
+      5.415508984460173,
+      -3.2431338142832553,
+      0.43992059864103794
+     ]
+    },
+    {
+     "name": "ph_painted_chair",
+     "category": "chair",
+     "colour": "green",
+     "point": [
+      4.3393543203251,
+      -3.141197790815186,
+      0.4782410677871667
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T2D-far-00259",
+   "group": "pair_unclear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -6.980798352621197,
+    -8.848050427390676,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -8.96592519233702,
+    -6.720906848704701
+   ],
+   "start_yaw": 0.8441679619595397,
+   "pair_id": "pair5004-0003",
+   "pair_member": "ambiguous",
+   "intended_target": [
+    -6.980798352621197,
+    -8.848050427390676,
+    0.43992059864103794
+   ],
+   "candidates": [
+    {
+     "name": "ph_monobloc_chair_blue",
+     "category": "chair",
+     "colour": "blue",
+     "point": [
+      -7.54235846723527,
+      -7.961683991917472,
+      0.43992059864103794
+     ]
+    }
+   ]
+  },
+  {
+   "episode_id": "SYN2-train-ambiguity_pairs-00861@0-T2D-far-00260",
+   "group": "pair_clear",
+   "house": "training house",
+   "category": "ambiguity_pairs",
+   "env": "00861-GLAQ4DNUx5U@0",
+   "chunk": "data/synthetic/SYN-v2/plan/train-00861@0-ce9ae2ef-00.jsonl",
+   "person": "ce9ae2ef-06ed-11ef-8c2e-f4b30194174e",
+   "gesture": "point",
+   "condition": "T2",
+   "target_class": "chair",
+   "block": "D",
+   "in_view": false,
+   "named": true,
+   "near": false,
+   "instruction": "Go to that chair and stop",
+   "target_point": [
+    -6.980798352621197,
+    -8.848050427390676,
+    0.43992059864103794
+   ],
+   "start_xy": [
+    -8.96592519233702,
+    -6.720906848704701
+   ],
+   "start_yaw": 0.8441679619595397,
+   "pair_id": "pair5004-0003",
+   "pair_member": "clear",
+   "intended_target": [
+    -6.980798352621197,
+    -8.848050427390676,
+    0.43992059864103794
+   ],
+   "candidates": [
+    {
+     "name": "ph_school_chair",
+     "category": "chair",
+     "colour": "blue",
+     "point": [
+      -3.8922367894086745,
+      -8.229399297019174,
+      0.503017769951839
+     ]
+    }
+   ]
+  }
+ ]
+}

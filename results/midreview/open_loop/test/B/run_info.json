@@ -1,0 +1,12 @@
+{
+ "backend": "bidvln",
+ "adapter": "/home/agra/deictic/runs/bidvln-r1-lora",
+ "model": "/home/agra/deictic/models/StreamVLN_Video_qwen_1_5_r2r_rxr_envdrop_scalevln_real_world",
+ "bits": 4,
+ "precision": "fp16",
+ "attn": "sdpa",
+ "vision": "checkpoint",
+ "tower_check_max_abs_diff": 2.9802322387695312e-08,
+ "gpu": "Quadro RTX 6000",
+ "date": "2026-12-17 23:24"
+}
